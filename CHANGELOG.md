@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [13.3.0] - 2026-12-01
+
 ### Added
 
 - `phone.verify` runs a phone number verification, and `address.verify` an address verification. Both send the result to your callback URL. Their tokens bind the `phone_number_verification` and `address_verification` products.
@@ -81,7 +83,8 @@ First public release.
   401.
 - Retry policy for idempotent operations, honouring `Retry-After`.
 
-[unreleased]: https://github.com/smileidentity/smileid-sdk-js/compare/v13.2.0...HEAD
+[unreleased]: https://github.com/smileidentity/smileid-sdk-js/compare/v13.3.0...HEAD
+[13.3.0]: https://github.com/smileidentity/smileid-sdk-js/compare/v13.2.0...v13.3.0
 [13.2.0]: https://github.com/smileidentity/smileid-sdk-js/compare/v13.1.0...v13.2.0
 [13.1.0]: https://github.com/smileidentity/smileid-sdk-js/compare/v13.0.0...v13.1.0
 [13.0.0]: https://github.com/smileidentity/smileid-sdk-js/compare/v12.1.0...v13.0.0
