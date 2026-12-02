@@ -43,6 +43,8 @@ import type {
   FlagFraudParams,
   IdStatusParams,
   IdStatusResponse,
+  ResetIdNumberRateLimitParams,
+  ResetIdNumberRateLimitResponse,
   JobStatus,
   ListSmileLinksParams,
   OneTimeAmlParams,
@@ -169,6 +171,10 @@ export class SmileID {
       options?: RequestOptions,
     ): Promise<SupportedDocumentsResponse>;
     idStatus(params: IdStatusParams, options?: RequestOptions): Promise<IdStatusResponse>;
+    resetIdNumberRateLimit(
+      params: ResetIdNumberRateLimitParams,
+      options?: RequestOptions,
+    ): Promise<ResetIdNumberRateLimitResponse>;
   };
 
   /** Phone number verification: who a mobile number is registered to. */
@@ -377,6 +383,7 @@ export class SmileID {
       supportedIdTypes: (params, options) => ops.supportedIdTypes(t, params, options),
       supportedDocuments: (params, options) => ops.supportedDocuments(t, params, options),
       idStatus: (params, options) => ops.idStatus(t, params, options),
+      resetIdNumberRateLimit: (params, options) => ops.resetIdNumberRateLimit(t, params, options),
     };
   }
 }

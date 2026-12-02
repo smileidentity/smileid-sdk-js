@@ -472,6 +472,18 @@ const status = await smile.services.idStatus({ country: 'NG', idType: 'NIN' });
 status.lastKnownStatus; // "online"
 ```
 
+### Reset an ID number's rate limit
+
+Clears the block on one ID number, so the next verification for it is processed normally. The call succeeds whether or not the number was blocked. It uses a token with no product, and the reset applies to your own account only.
+
+```ts
+const { message } = await smile.services.resetIdNumberRateLimit({
+  country: 'NG',
+  idType: 'BVN',
+  idNumber: '00000000000',
+});
+```
+
 ## Error handling
 
 Every failure throws a subclass of `SmileIDError`. Each error carries `statusCode`, `status`, `message`, `code` (services errors only), `requestId`, `rawBody`, and `jobId` (the `SmileID-Job-ID` response header, or null when the response had none).

@@ -826,6 +826,31 @@ test('id_status: sends country + id_type query params with a token', async () =>
   assert.ok(req.headers['SmileID-Token']);
 });
 
+// POST /v3/services/id_number_rate_limit_reset — multipart body, token with no product.
+test('id_number_rate_limit_reset: sends the three parts and a token with no product', async () => {
+  const { fetch, requests } = routerFetch(() =>
+    jsonResponse(200, { message: 'Rate limit reset successful', status: 'OK' }),
+  );
+  const client = new SmileID({ partnerId: '1234', apiKey: 'k', fetch });
+
+  const res = await client.services.resetIdNumberRateLimit({
+    country: 'NG',
+    idType: 'BVN',
+    idNumber: '00000000000',
+  });
+  assert.deepEqual(res, { message: 'Rate limit reset successful', status: 'OK' });
+
+  const req = opRequest(requests);
+  assert.equal(req.method, 'POST');
+  assert.match(req.url, /\/v3\/services\/id_number_rate_limit_reset$/);
+  assert.ok(req.headers['SmileID-Token']);
+  assert.match(req.headers['Content-Type'], /^multipart\/form-data; boundary=/);
+  assert.match(req.bodyText, /name="country"\r\n\r\nNG\r\n/);
+  assert.match(req.bodyText, /name="id_type"\r\n\r\nBVN\r\n/);
+  assert.match(req.bodyText, /name="id_number"\r\n\r\n00000000000\r\n/);
+  assert.equal(countParts(req.bodyText, 'country'), 1);
+});
+
 // spec §6.12 — services responses are camelCased; no token attached.
 test('bank_codes: camelCases the response and attaches no token', async () => {
   const { fetch, requests, tokenCalls } = routerFetch(() =>
