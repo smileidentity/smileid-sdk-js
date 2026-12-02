@@ -1,6 +1,6 @@
 {
   "name": "@smileid/usesmileid-nodejs",
-  "version": "13.3.0",
+  "version": "13.4.0",
   "description": "Official Smile ID server-side SDK for JavaScript/TypeScript — V3 APIs.",
   "private": false,
   "type": "commonjs",

@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [13.4.0] - 2026-12-02
+
 ### Added
 
 - `services.resetIdNumberRateLimit` clears the rate limit block on one ID number (`POST /v3/services/id_number_rate_limit_reset`). Its token carries no `product` claim. It is never retried automatically.
@@ -87,7 +89,8 @@ First public release.
   401.
 - Retry policy for idempotent operations, honouring `Retry-After`.
 
-[unreleased]: https://github.com/smileidentity/smileid-sdk-js/compare/v13.3.0...HEAD
+[unreleased]: https://github.com/smileidentity/smileid-sdk-js/compare/v13.4.0...HEAD
+[13.4.0]: https://github.com/smileidentity/smileid-sdk-js/compare/v13.3.0...v13.4.0
 [13.3.0]: https://github.com/smileidentity/smileid-sdk-js/compare/v13.2.0...v13.3.0
 [13.2.0]: https://github.com/smileidentity/smileid-sdk-js/compare/v13.1.0...v13.2.0
 [13.1.0]: https://github.com/smileidentity/smileid-sdk-js/compare/v13.0.0...v13.1.0
