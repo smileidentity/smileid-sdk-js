@@ -66,6 +66,8 @@ export type {
   SupportedDocumentsResponse,
   IdStatusParams,
   IdStatusResponse,
+  ResetIdNumberRateLimitParams,
+  ResetIdNumberRateLimitResponse,
   PhoneVerificationParams,
   AddressVerificationParams,
   SmileLinkIdType,

@@ -1,5 +1,5 @@
 {
-  "spec_tag": "v3.1215.0",
+  "spec_tag": "v3.1254.0",
   "operations": {
     "createSmileLink": {
       "method": "client.smileLinks.create",
@@ -16,6 +16,10 @@
     "getIdStatus": {
       "method": "client.services.idStatus",
       "path": "GET /v3/services/id_status"
+    },
+    "resetIdNumberRateLimit": {
+      "method": "client.services.resetIdNumberRateLimit",
+      "path": "POST /v3/services/id_number_rate_limit_reset"
     },
     "getSmileLink": {
       "method": "client.smileLinks.retrieve",

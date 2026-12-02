@@ -105,6 +105,8 @@ const nonJobOperations: Record<string, (c: SmileID) => Promise<unknown>> = {
   report_fraud: (c) =>
     c.users.flagFraud('user-1', { reason: 'ACCOUNT_TAKEOVER', reportedBy: 'risk@partner.example' }),
   id_status: (c) => c.services.idStatus({ country: 'NG', idType: 'NIN' }),
+  id_number_rate_limit_reset: (c) =>
+    c.services.resetIdNumberRateLimit({ country: 'NG', idType: 'BVN', idNumber: '1' }),
 };
 
 const anyResponse = (): Response =>
