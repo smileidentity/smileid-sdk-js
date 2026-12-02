@@ -37,6 +37,8 @@ import {
   type EnhancedKycSyncParams,
   type IdStatusParams,
   type IdStatusResponse,
+  type ResetIdNumberRateLimitParams,
+  type ResetIdNumberRateLimitResponse,
   type ListSmileLinksParams,
   type MetadataItem,
   type OneTimeAmlParams,
@@ -859,6 +861,28 @@ export async function idStatus(
     ...planExtras(opts),
   });
   return camelizeKeys(result.json) as IdStatusResponse;
+}
+
+export async function resetIdNumberRateLimit(
+  transport: Transport,
+  params: ResetIdNumberRateLimitParams,
+  opts?: RequestOptions,
+): Promise<ResetIdNumberRateLimitResponse> {
+  const parts: MultipartPart[] = [
+    ...scalar('country', params.country),
+    ...scalar('id_type', params.idType),
+    ...scalar('id_number', params.idNumber),
+  ];
+  const result = await transport.execute({
+    method: 'POST',
+    path: '/v3/services/id_number_rate_limit_reset',
+    authenticated: true,
+    needsPartnerIdHeader: false,
+    idempotent: false,
+    multipart: buildMultipart(parts),
+    ...planExtras(opts),
+  });
+  return camelizeKeys(result.json) as ResetIdNumberRateLimitResponse;
 }
 
 // ---- phone and address verification -----------------------------------------

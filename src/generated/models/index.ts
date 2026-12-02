@@ -426,6 +426,22 @@ export interface IdStatusParams {
   idType: string;
 }
 
+/** services.resetIdNumberRateLimit body: the blocked ID number to unblock. */
+export interface ResetIdNumberRateLimitParams {
+  /** ISO 3166-1 alpha-2 code of the country that issued the ID. */
+  country: string;
+  /** The ID type code of the blocked ID number. */
+  idType: string;
+  /** The blocked ID number. Letter case, spaces and hyphens are ignored when it is matched. */
+  idNumber: string;
+}
+
+/** services.resetIdNumberRateLimit response. */
+export interface ResetIdNumberRateLimitResponse {
+  message: string;
+  status: string;
+}
+
 /** phone.verify → POST /v3/phone. Checks who a mobile number is registered to. */
 export interface PhoneVerificationParams extends EntryParamsBase {
   /** ISO 3166-1 alpha-2 code of the country the number belongs to. */
