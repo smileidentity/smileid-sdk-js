@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { apiEntries, compareReports, removed } from './api-compat.mjs';
+import { apiEntries, compareReports, inputOnlyInterfaces, removed } from './api-compat.mjs';
 
 /** Wrap declarations in the shape of an api-extractor report. */
 const report = (ts) =>
@@ -52,6 +52,81 @@ test('a changed member is a break', () => {
   assert.deepEqual(compareReports(release, head).introduced, [
     'export interface Params :: idType?: string;',
   ]);
+});
+
+test('making a property of an input-only interface optional is not a break', () => {
+  const head = release.replace('    country: string;\n', '    country?: string;\n');
+  assert.deepEqual(compareReports(release, head), { introduced: [], inherited: [] });
+  // Changing its type as well is still a break.
+  const retyped = release.replace('    country: string;\n', '    country?: number;\n');
+  assert.deepEqual(compareReports(release, retyped).introduced, [
+    'export interface Params :: country: string;',
+  ]);
+});
+
+test('making a property optional is a break when the interface is also an output', () => {
+  const outputs = {
+    'a return type': 'verify(params: Params): Promise<Params>;',
+    'a field': 'verify(params: Params): Promise<void>;\n    last: Params;',
+    "a callback's parameter": 'verify(params: Params, done: (result: Params) => void): Promise<void>;',
+    'a function-typed field': 'verify(params: Params): Promise<void>;\n    onDone: (result: Params) => void;',
+  };
+  for (const [how, member] of Object.entries(outputs)) {
+    const before = release.replace('verify(params: Params): Promise<void>;', member);
+    const head = before.replace('    country: string;\n', '    country?: string;\n');
+    assert.deepEqual(
+      compareReports(before, head).introduced,
+      ['export interface Params :: country: string;'],
+      how,
+    );
+  }
+});
+
+test('a type is not input-only when a function type or an interface method takes it', () => {
+  const base = `// @public
+export interface Params {
+    country: string;
+}
+
+// @public
+export class Client {
+    verify(params: Params): Promise<void>;
+}
+`;
+  assert.deepEqual([...inputOnlyInterfaces(report(base))], ['Params']);
+  const alias = `${base}\n// @public\nexport type OnResult = (result: Params) => void;\n`;
+  assert.deepEqual([...inputOnlyInterfaces(report(alias))], []);
+  const hooks = `${base}\n// @public\nexport interface Hooks {\n    onResult(result: Params): void;\n}\n`;
+  assert.deepEqual([...inputOnlyInterfaces(report(hooks))], ['Hooks']);
+});
+
+test('input-only interfaces include those only extended by input-only interfaces', () => {
+  const r = report(`// @public
+interface Base {
+    consent: string;
+}
+
+// @public
+export interface Params extends Base {
+    country: string;
+}
+
+// @public
+interface Shared {
+    id: string;
+}
+
+// @public
+export interface Out extends Shared {
+    ok: boolean;
+}
+
+// @public
+export class Client {
+    verify(params: Params, options?: Shared): Promise<Out>;
+}
+`);
+  assert.deepEqual([...inputOnlyInterfaces(r)].sort(), ['Base', 'Params']);
 });
 
 test('an added member is not a break', () => {

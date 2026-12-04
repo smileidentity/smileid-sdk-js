@@ -410,8 +410,10 @@ export async function documentVerification(
     ...scalar('country', params.country),
     ...scalar('id_type', params.idType),
     ...scalar('callback_url', effectiveCallback(params.callbackUrl, opts, transport)),
-    await jpegPart('selfie_image', params.selfieImage, 'selfie.jpg'),
-    ...(await livenessParts(params.livenessImages)),
+    ...(params.selfieImage !== undefined
+      ? [await jpegPart('selfie_image', params.selfieImage, 'selfie.jpg')]
+      : []),
+    ...(params.livenessImages !== undefined ? await livenessParts(params.livenessImages) : []),
     await documentPart('document', params.document, 'document.jpg'),
     ...(params.documentBack
       ? [await documentPart('document_back', params.documentBack, 'document_back.jpg')]
@@ -443,8 +445,10 @@ export async function enhancedDocumentVerification(
     ...scalar('country', params.country),
     ...scalar('id_type', params.idType),
     ...scalar('callback_url', effectiveCallback(params.callbackUrl, opts, transport)),
-    await jpegPart('selfie_image', params.selfieImage, 'selfie.jpg'),
-    ...(await livenessParts(params.livenessImages)),
+    ...(params.selfieImage !== undefined
+      ? [await jpegPart('selfie_image', params.selfieImage, 'selfie.jpg')]
+      : []),
+    ...(params.livenessImages !== undefined ? await livenessParts(params.livenessImages) : []),
     await documentPart('document', params.document, 'document.jpg'),
     ...(params.documentBack
       ? [await documentPart('document_back', params.documentBack, 'document_back.jpg')]
@@ -476,8 +480,10 @@ export async function residencyDocumentVerification(
     ...scalar('country', params.country),
     ...scalar('id_type', params.idType ?? 'PASSPORT'),
     ...scalar('callback_url', effectiveCallback(params.callbackUrl, opts, transport)),
-    await jpegPart('selfie_image', params.selfieImage, 'selfie.jpg'),
-    ...(await livenessParts(params.livenessImages)),
+    ...(params.selfieImage !== undefined
+      ? [await jpegPart('selfie_image', params.selfieImage, 'selfie.jpg')]
+      : []),
+    ...(params.livenessImages !== undefined ? await livenessParts(params.livenessImages) : []),
     await documentPart('document', params.document, 'document.jpg'),
     ...(params.documentBack
       ? [await documentPart('document_back', params.documentBack, 'document_back.jpg')]
@@ -675,7 +681,9 @@ export async function oneTimeAmlSync(
     path: '/v3/aml/sync',
     authenticated: true,
     needsPartnerIdHeader: false,
-    idempotent: false, // never auto-retried: a repeat would be a second billed screening
+    // Retried only with an idempotency key: the key makes a repeat return the original
+    // result. Without one, a repeat would be a second billed screening.
+    idempotent: params.idempotencyKey !== undefined,
     headers: { 'SmileID-Idempotency-Key': params.idempotencyKey },
     multipart: buildMultipart(amlParts(params, opts, transport)),
     ...planExtras(opts),
@@ -1059,7 +1067,7 @@ export async function updateSmileLink(
     path: `/v3/smile_links/${encodeURIComponent(refId)}`,
     authenticated: true,
     needsPartnerIdHeader: false,
-    idempotent: false,
+    idempotent: true, // a plain update with no emails, webhooks or charges, so a repeat is safe
     multipart: buildMultipart(parts),
     ...planExtras(opts),
   });
