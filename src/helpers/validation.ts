@@ -96,24 +96,45 @@ export function validateAuthentication(params: AuthenticationParams): void {
 }
 
 /**
+ * The enrolled-image grant (biometric KYC and document verification): useEnrolledImage must be
+ * a boolean, and true requires userId, the user the token binds the grant to. Returns whether
+ * the grant is requested.
+ */
+export function validateEnrolledImageGrant(params: {
+  useEnrolledImage?: unknown;
+  userId?: string;
+}): boolean {
+  if (params.useEnrolledImage !== undefined && typeof params.useEnrolledImage !== 'boolean') {
+    throw new ValidationError({ message: 'useEnrolledImage must be a boolean.' });
+  }
+  if (params.useEnrolledImage !== true) return false;
+  if (!params.userId) {
+    throw new ValidationError({ message: 'userId is required when useEnrolledImage is true.' });
+  }
+  return true;
+}
+
+/**
  * biometric KYC (spec §6.4): useEnrolledImage requires userId and makes the
  * images optional; otherwise selfieImage and livenessImages are required.
  */
 export function validateBiometricKyc(params: BiometricKycParams): void {
-  if (params.useEnrolledImage !== undefined && typeof params.useEnrolledImage !== 'boolean') {
-    throw new ValidationError({ message: 'useEnrolledImage must be a boolean.' });
-  }
-  if (params.useEnrolledImage === true) {
-    if (!params.userId) {
-      throw new ValidationError({
-        message: 'userId is required when useEnrolledImage is true.',
-      });
-    }
-    return;
-  }
+  if (validateEnrolledImageGrant(params)) return;
   if (!hasImages(params)) {
     throw new ValidationError({
       message: 'selfieImage and livenessImages are required unless useEnrolledImage is true.',
+    });
+  }
+}
+
+/**
+ * An idempotency key, when given, must be 16 to 128 characters of A-Z a-z 0-9 - _. A key turns
+ * on automatic retries of aml.screenSync, so it must be one the API accepts.
+ */
+export function validateIdempotencyKey(key: string | undefined): void {
+  if (key !== undefined && !/^[A-Za-z0-9_-]{16,128}$/.test(key)) {
+    throw new ValidationError({
+      message: 'idempotencyKey must be 16 to 128 characters of A-Z a-z 0-9 - _.',
     });
   }
 }

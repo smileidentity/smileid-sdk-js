@@ -365,6 +365,71 @@ test('biometric KYC binds the enrolled-image grant to its token, not the job bod
   assert.doesNotMatch(job.bodyText, /name="(use_enrolled_image|selfie_image|liveness_images)"/);
 });
 
+type DocumentCall = (
+  c: SmileID,
+  extra: { useEnrolledImage?: boolean; userId?: string },
+) => Promise<unknown>;
+
+const documentOperations: Record<string, DocumentCall> = {
+  document_verification: (c, extra) => c.documents.verify({ ...docImages, ...person, ...extra }),
+  enhanced_document_verification: (c, extra) =>
+    c.documents.verifyEnhanced({ ...docImages, idType: 'PASSPORT', ...person, ...extra }),
+  residency_document_verification: (c, extra) =>
+    c.documents.verifyResidency({ ...docImages, visa: FAKE_IMAGE, ...person, ...extra }),
+};
+
+for (const [product, call] of Object.entries(documentOperations)) {
+  test(`${product}: binds the enrolled-image grant to its token and sends no selfie`, async () => {
+    const { fetch, requests } = routerFetch(accepted);
+    await call(new SmileID({ partnerId: '1234', apiKey: 'k', fetch }), {
+      useEnrolledImage: true,
+      userId: 'user-1',
+    });
+    const token = requests.find(isToken);
+    const job = requests.find((r) => !isToken(r));
+    assert.ok(token && job);
+    assert.deepEqual(fields(token), { user_id: 'user-1', product, use_enrolled_image: 'true' });
+    assert.doesNotMatch(job.bodyText, /name="(use_enrolled_image|selfie_image)"/);
+    // Liveness images, when given, are still sent: they are checked against the enrolled selfie.
+    assert.equal(job.bodyText.match(/name="liveness_images"/g)?.length, 6);
+    assert.equal(job.headers['User-ID'], 'user-1');
+  });
+
+  test(`${product}: without the grant, the token carries none and the selfie is sent`, async () => {
+    const { fetch, requests } = routerFetch(accepted);
+    await call(new SmileID({ partnerId: '1234', apiKey: 'k', fetch }), {
+      useEnrolledImage: false,
+      userId: 'user-1',
+    });
+    const token = requests.find(isToken);
+    const job = requests.find((r) => !isToken(r));
+    assert.ok(token && job);
+    assert.deepEqual(fields(token), { user_id: 'user-1', product });
+    assert.match(job.bodyText, /name="selfie_image"/);
+  });
+
+  test(`${product}: the enrolled-image grant needs a userId`, () => {
+    const { fetch, requests } = routerFetch(accepted);
+    const client = new SmileID({ partnerId: '1234', apiKey: 'k', fetch });
+    assert.throws(
+      () => call(client, { useEnrolledImage: true }),
+      (err: unknown) =>
+        err instanceof ValidationError && /userId is required when useEnrolledImage/.test(err.message),
+    );
+    assert.equal(requests.length, 0);
+  });
+
+  test(`${product}: a non-boolean useEnrolledImage is rejected`, () => {
+    const { fetch, requests } = routerFetch(accepted);
+    const client = new SmileID({ partnerId: '1234', apiKey: 'k', fetch });
+    assert.throws(
+      () => call(client, { useEnrolledImage: 'true' as unknown as boolean, userId: 'user-1' }),
+      /useEnrolledImage must be a boolean/,
+    );
+    assert.equal(requests.length, 0);
+  });
+}
+
 test('the grant does not reach later requests', async () => {
   const { fetch, requests, tokenCalls } = routerFetch((req) =>
     req.url.endsWith('/v3/biometric_kyc') ? accepted() : jobStatus(),

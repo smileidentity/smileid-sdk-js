@@ -34,7 +34,7 @@ export interface RequestPlan {
   path: string;
   authenticated: boolean;
   needsPartnerIdHeader: boolean;
-  /** True only for GETs and the token fetch (spec §2.6). */
+  /** True when a repeat is safe: GETs, the token fetch and a few others (spec §2.6). */
   idempotent: boolean;
   query?: Record<string, string | undefined>;
   /** Operation-specific headers (e.g. User-ID). */

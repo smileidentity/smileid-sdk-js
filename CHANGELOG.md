@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `documents.verify`, `documents.verifyEnhanced` and `documents.verifyResidency` take `useEnrolledImage`, which compares the document with the user's enrolled selfie instead of a fresh capture. It needs `userId`, goes on the job's token rather than in the job body, and leaves `selfieImage` out of the request. `livenessImages`, if given, are checked against the enrolled selfie.
+
+### Changed
+
+- `documents.verify`, `documents.verifyEnhanced` and `documents.verifyResidency` no longer require `selfieImage` and `livenessImages`, as the spec has them optional. A missing image is left out of the request. The API still requires them unless the job's token grants `use_enrolled_image`.
+- `smileLinks.update` is retried automatically like other idempotent calls. It only changes the link, so a repeat is safe.
+- `aml.screenSync` is retried automatically when you pass an `idempotencyKey`, because a repeated key returns the original result. Without a key it is still never retried. A key that is not 16 to 128 characters of `A-Z a-z 0-9 - _` now raises a `ValidationError` before the request is sent.
+
 ## [13.4.0] - 2026-12-02
 
 ### Added

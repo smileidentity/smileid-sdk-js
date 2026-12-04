@@ -191,6 +191,21 @@ const accepted = await smile.documents.verify({
 });
 ```
 
+`selfieImage` and `livenessImages` are optional on all three document operations, and are left out of the request when not given. The API requires them unless the job's token grants `use_enrolled_image`.
+
+To compare the document with a user's enrolled selfie instead of a fresh capture, set `useEnrolledImage` and pass the enrolled `userId`. The SDK then sends no `selfieImage`, because the API would ignore it. `livenessImages` may be left out, or sent to be checked against the enrolled selfie. If the user has no enrolled selfie, the job ends in `error`.
+
+```ts
+const accepted = await smile.documents.verify({
+  useEnrolledImage: true,
+  userId: 'user_01h8x9y2z3a4b5c6d7e8f9g0h1',
+  country: 'NG',
+  document: './passport.jpg',
+  userDetails,
+  consent,
+});
+```
+
 ### Enhanced document verification
 
 Same as document verification, but `idType` is required.
@@ -305,7 +320,7 @@ const accepted = await smile.aml.screen({
 
 `aml.screenSync` runs the same screening and returns the result in the response, so you need no callback URL. Pass an `idempotencyKey` (16 to 128 characters of `A-Z a-z 0-9 - _`) so a repeat of the call returns the original result instead of starting a second, billed screening. `result.jobId` is the Smile job id. `result.userId` comes from the `User-ID` header, or the body. `result.responseSignature` and `result.responseTimestamp` carry the `Response-Signature` and `Response-Timestamp` headers, which are computed the same way as for a webhook, so you can check them with your own webhook verification code. The SDK does not check them. `partnerParams`, `consent`, `antifraud`, `deviceSignals` and `people` in the result keep their wire (snake_case) keys.
 
-The call is never retried automatically. A 408 means the screening provider did not answer in time: nothing was billed and the job is final in `error`, so polling it only returns that error. Resubmit the screening instead, with an `idempotencyKey` so the resubmission is safe to repeat. If it fails with a 500 that has a job id (`err.jobId`), read the outcome with `verifications.retrieve` rather than resubmitting.
+Without an `idempotencyKey` the call is never retried automatically. With one, it is retried like other idempotent calls, including after a 408, since a repeat returns the original result. A 408 means the screening provider did not answer in time: nothing was billed and the job is final in `error`, so polling it only returns that error. If the call still ends in a 408, resubmit the screening, with an `idempotencyKey` so the resubmission is safe to repeat. If it fails with a 500 that has a job id (`err.jobId`), read the outcome with `verifications.retrieve` rather than resubmitting.
 
 ```ts
 const result = await smile.aml.screenSync({
@@ -363,7 +378,7 @@ const accepted = await smile.address.verify({
 
 `smileLinks.create` makes a hosted verification link to hand to an end user. It returns the `link` URL and its `refId`. `idTypes`, `name`, `noticePrivacyPolicyUrl` and `isSingleUse` are required. `callbackUrl` defaults to the client's `defaultCallbackUrl`, and then to your configured callback. It is never retried automatically, because a repeat would make a second link.
 
-`smileLinks.retrieve` reads one link by `refId`. `smileLinks.list` returns a page of your links with their job outcome counts, newest first, and takes `limit`, `page` and `singleUse`. `smileLinks.update` changes a link's `idTypes` or disables it with `isDisabled`. Send at least one of them. A link's `partnerParams` keep the keys you sent.
+`smileLinks.retrieve` reads one link by `refId`. `smileLinks.list` returns a page of your links with their job outcome counts, newest first, and takes `limit`, `page` and `singleUse`. `smileLinks.update` changes a link's `idTypes` or disables it with `isDisabled`. Send at least one of them. It is retried automatically like other idempotent calls. A link's `partnerParams` keep the keys you sent.
 
 ```ts
 const created = await smile.smileLinks.create({
