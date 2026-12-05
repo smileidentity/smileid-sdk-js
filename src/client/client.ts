@@ -16,6 +16,8 @@ import {
   validateAml,
   validateAuthentication,
   validateBiometricKyc,
+  validateEnrolledImageGrant,
+  validateIdempotencyKey,
   validateReportFraud,
   validateUserDetails,
 } from '../helpers/validation.js';
@@ -225,10 +227,19 @@ export class SmileID {
       },
     };
 
+    // With the enrolled-image grant the API compares the document with the enrolled selfie and
+    // ignores any selfie_image, so none is sent. The grant goes on the job's token.
+    const documentJob = <P extends DocumentVerificationParams | ResidencyDocumentVerificationParams>(
+      params: P,
+    ): [Transport, P] =>
+      validateEnrolledImageGrant(params)
+        ? [t.withEnrolledImageGrant(), { ...params, selfieImage: undefined }]
+        : [t, params];
+
     this.documents = {
       verify: (params, options) => {
         validateUserDetails(params.userDetails);
-        return ops.documentVerification(t, params, options);
+        return ops.documentVerification(...documentJob(params), options);
       },
       verifyEnhanced: (params, options) => {
         validateUserDetails(params.userDetails);
@@ -239,7 +250,7 @@ export class SmileID {
             message: 'idType is required for enhanced document verification.',
           });
         }
-        return ops.enhancedDocumentVerification(t, params, options);
+        return ops.enhancedDocumentVerification(...documentJob(params), options);
       },
       verifyResidency: (params, options) => {
         validateUserDetails(params.userDetails);
@@ -255,7 +266,7 @@ export class SmileID {
             message: 'visa is required for residency document verification.',
           });
         }
-        return ops.residencyDocumentVerification(t, params, options);
+        return ops.residencyDocumentVerification(...documentJob(params), options);
       },
     };
 
@@ -294,6 +305,7 @@ export class SmileID {
       },
       screenSync: (params, options) => {
         validateAml(params);
+        validateIdempotencyKey(params.idempotencyKey);
         return ops.oneTimeAmlSync(t, params, options);
       },
       monitor: (params, options) => {

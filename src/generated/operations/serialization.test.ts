@@ -1178,6 +1178,26 @@ test('document operations send a document_back part only when given', async () =
   }
 });
 
+// selfie_image and liveness_images are optional on every document operation: the API
+// requires them unless the job's token grants use_enrolled_image.
+test('document operations leave out selfie_image and liveness_images when not given', async () => {
+  const { fetch, requests } = routerFetch(() => accepted202('accepted'));
+  const client = new SmileID({ partnerId: '1234', apiKey: 'k', fetch });
+  const base = { country: 'NG', document: FAKE_IMAGE, userDetails, consent };
+
+  await client.documents.verify(base);
+  await client.documents.verifyEnhanced({ ...base, idType: 'PASSPORT' });
+  await client.documents.verifyResidency({ ...base, visa: FAKE_IMAGE });
+
+  const ops = requests.filter((r) => !r.url.endsWith('/v3/token'));
+  assert.equal(ops.length, 3);
+  for (const req of ops) {
+    assert.equal(countParts(req.bodyText, 'selfie_image'), 0, req.url);
+    assert.equal(countParts(req.bodyText, 'liveness_images'), 0, req.url);
+    assert.equal(countParts(req.bodyText, 'document'), 1, req.url);
+  }
+});
+
 test('compare: optional liveness_images are sent as repeated parts', async () => {
   const { fetch, requests } = routerFetch(() => accepted202('Accepted'));
   const client = new SmileID({ partnerId: '1234', apiKey: 'k', fetch });
@@ -1437,6 +1457,31 @@ test('aml.screenSync: is not retried after a 408', async () => {
 
   await assert.rejects(client.aml.screenSync(amlBase));
   assert.equal(requests.filter((r) => !r.url.endsWith('/v3/token')).length, 1);
+});
+
+test('aml.screenSync: with an idempotency key, is retried with the same key', async () => {
+  let calls = 0;
+  const { fetch, requests } = routerFetch(() =>
+    ++calls === 1
+      ? jsonResponse(503, { status: 'error', message: 'x' }, { 'retry-after': '0' })
+      : jsonResponse(200, { status: 'clear', product: 'one_time_aml' }),
+  );
+  const client = new SmileID({ partnerId: '1234', apiKey: 'k', fetch, maxRetries: 2 });
+
+  const result = await client.aml.screenSync(amlSyncBase);
+  assert.equal(result.status, 'clear');
+  const ops = requests.filter((r) => !r.url.endsWith('/v3/token'));
+  assert.equal(ops.length, 2);
+  for (const req of ops) assert.equal(req.headers['SmileID-Idempotency-Key'], 'k'.repeat(16));
+});
+
+test('aml.screenSync: rejects an idempotency key the API would not accept', () => {
+  const { fetch, requests } = routerFetch(() => jsonResponse(200, {}));
+  const client = new SmileID({ partnerId: '1234', apiKey: 'k', fetch });
+  for (const idempotencyKey of ['', 'k'.repeat(15), 'k'.repeat(129), 'has a space 1234567']) {
+    assert.throws(() => client.aml.screenSync({ ...amlBase, idempotencyKey }), ValidationError);
+  }
+  assert.equal(requests.length, 0);
 });
 
 test('aml.screenSync: the result carries the job id from the SmileID-Job-ID header', async () => {
@@ -2092,11 +2137,15 @@ test('smileLinks.update: either field may be sent alone', async () => {
   assert.equal(second.bodyText, m2.json('id_types', linkIdTypesWire) + m2.end);
 });
 
-test('smileLinks.update: needs idTypes or isDisabled, and is not retried', async () => {
-  const { fetch, requests } = routerFetch(() => jsonResponse(500, { status: 'error', message: 'x' }));
+test('smileLinks.update: needs idTypes or isDisabled, and is retried like other idempotent calls', async () => {
+  const { fetch, requests } = routerFetch(() =>
+    jsonResponse(500, { status: 'error', message: 'x' }, { 'retry-after': '0' }),
+  );
   const client = new SmileID({ partnerId: '1234', apiKey: 'k', fetch, maxRetries: 2 });
   assert.throws(() => client.smileLinks.update(LINK_ID, {}), ValidationError);
   assert.equal(requests.length, 0);
   await assert.rejects(client.smileLinks.update(LINK_ID, { isDisabled: true }), APIError);
-  assert.equal(requests.filter((r) => !r.url.endsWith('/v3/token')).length, 1);
+  const ops = requests.filter((r) => !r.url.endsWith('/v3/token'));
+  assert.equal(ops.length, 3);
+  for (const req of ops) assert.equal(req.method, 'PUT');
 });
