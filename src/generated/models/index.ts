@@ -207,8 +207,10 @@ export interface BasicKycResult {
 
 /** documents.verify (spec §6.2). */
 export interface DocumentVerificationParams extends EntryParamsBase {
-  selfieImage: BinaryInput;
-  livenessImages: BinaryInput[];
+  /** Optional. The API requires it unless the job's token grants `use_enrolled_image`. */
+  selfieImage?: BinaryInput;
+  /** Optional. The API requires them unless the job's token grants `use_enrolled_image`. */
+  livenessImages?: BinaryInput[];
   document: BinaryInput;
   documentBack?: BinaryInput;
   country: string;
@@ -216,18 +218,32 @@ export interface DocumentVerificationParams extends EntryParamsBase {
   idType?: string;
   /** Sent as the User-ID header. */
   userId?: string;
+  /**
+   * Compare the document with the user's enrolled selfie instead of a fresh capture. Requires
+   * userId. Granted through the job's token, never sent in the job body; selfieImage is then
+   * not sent, and livenessImages, if given, are checked against the enrolled selfie.
+   */
+  useEnrolledImage?: boolean;
 }
 
 /** documents.verifyEnhanced (spec §6.3). Same as §6.2 but idType is required. */
 export interface EnhancedDocumentVerificationParams extends EntryParamsBase {
-  selfieImage: BinaryInput;
-  livenessImages: BinaryInput[];
+  /** Optional. The API requires it unless the job's token grants `use_enrolled_image`. */
+  selfieImage?: BinaryInput;
+  /** Optional. The API requires them unless the job's token grants `use_enrolled_image`. */
+  livenessImages?: BinaryInput[];
   document: BinaryInput;
   documentBack?: BinaryInput;
   country: string;
   idType: string;
   /** Sent as the User-ID header. */
   userId?: string;
+  /**
+   * Compare the document with the user's enrolled selfie instead of a fresh capture. Requires
+   * userId. Granted through the job's token, never sent in the job body; selfieImage is then
+   * not sent, and livenessImages, if given, are checked against the enrolled selfie.
+   */
+  useEnrolledImage?: boolean;
 }
 
 /**
@@ -235,8 +251,10 @@ export interface EnhancedDocumentVerificationParams extends EntryParamsBase {
  * Same as §6.3 plus the visa endorsed in the passport; idType must be PASSPORT.
  */
 export interface ResidencyDocumentVerificationParams extends EntryParamsBase {
-  selfieImage: BinaryInput;
-  livenessImages: BinaryInput[];
+  /** Optional. The API requires it unless the job's token grants `use_enrolled_image`. */
+  selfieImage?: BinaryInput;
+  /** Optional. The API requires them unless the job's token grants `use_enrolled_image`. */
+  livenessImages?: BinaryInput[];
   document: BinaryInput;
   documentBack?: BinaryInput;
   /** The visa page itself (JPEG or PNG), not the passport's biographical page. */
@@ -246,6 +264,12 @@ export interface ResidencyDocumentVerificationParams extends EntryParamsBase {
   idType?: 'PASSPORT';
   /** Sent as the User-ID header. */
   userId?: string;
+  /**
+   * Compare the document with the user's enrolled selfie instead of a fresh capture. Requires
+   * userId. Granted through the job's token, never sent in the job body; selfieImage is then
+   * not sent, and livenessImages, if given, are checked against the enrolled selfie.
+   */
+  useEnrolledImage?: boolean;
 }
 
 /** biometricKyc.verify (spec §6.4). */
