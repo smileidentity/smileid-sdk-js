@@ -96,8 +96,9 @@ export type EnhancedKycSyncParams = EnhancedKycParams;
 
 /**
  * The terminal result of an Enhanced KYC verification: the body of enhancedKyc.verifySync,
- * which is the same payload the async callback delivers. The spec documents only a few of
- * its fields, so those are typed here and the whole body is kept in `body` with its wire keys.
+ * which is the same payload the async callback delivers. The typed fields are camelCased;
+ * `partnerParams`, `consent` and `antifraud` are free-form and keep their wire keys. The whole
+ * body is also kept in `body` with its wire keys.
  */
 export interface EnhancedKycResult {
   /**
@@ -119,8 +120,79 @@ export interface EnhancedKycResult {
   responseSignature: string | null;
   /** The `Response-Timestamp` header the signature was computed against, or null when absent. */
   responseTimestamp: string | null;
+  /** Always `enhanced_kyc`. Null when the body has no `product`. */
+  product: string | null;
+  /** When the verification started (ISO 8601). Null when the body has none. */
+  createdAt: string | null;
+  /** When the verification reached its outcome (ISO 8601). Null when the body has none. */
+  completedAt: string | null;
+  /** The `partner_params` from the request, echoed back. Null when none were sent. */
+  partnerParams: Record<string, unknown> | null;
+  /** What the ID authority returned for this ID. Null on block and error outcomes. */
+  idFields: EnhancedKycIdFields | null;
+  /** The identity details submitted with the request, echoed back. Null when the body has none. */
+  userProvidedInfo: EnhancedKycUserProvidedInfo | null;
+  /** The ISO 27560 consent record for this verification, with its wire keys. */
+  consent: Record<string, unknown> | null;
+  /** Fraud risk score and triggered indicator groups, with wire keys. Null when not scored. */
+  antifraud: Record<string, unknown> | null;
   /** The response body exactly as the API sent it (snake_case keys), including untyped fields. */
   body: Record<string, unknown>;
+}
+
+/** The address split into parts. Each part is null when the authority does not return it. */
+export interface EnhancedKycAddress {
+  addressLine1: string | null;
+  addressLine2: string | null;
+  locality: string | null;
+  subAdminArea: string | null;
+  mainAdminArea: string | null;
+  postalCode: string | null;
+  country: string | null;
+}
+
+/** What the ID authority returned for the ID. A field is null when the authority does not return it. */
+export interface EnhancedKycIdFields {
+  firstName: string | null;
+  otherNames: string | null;
+  lastName: string | null;
+  fullName: string | null;
+  idNumber: string | null;
+  dateOfBirth: string | null;
+  gender: string | null;
+  issuanceDate: string | null;
+  isDeceased: boolean | null;
+  expirationDate: string | null;
+  photoUrl: string | null;
+  phoneNumber: string | null;
+  phoneNumber2: string | null;
+  documentLink: string | null;
+  addressUnparsed: string | null;
+  secondaryIdNumber: string | null;
+  nationality: string | null;
+  countryOfBirth: string | null;
+  placeOfBirth: string | null;
+  placeOfIssuance: string | null;
+  occupation: string | null;
+  email: string | null;
+  title: string | null;
+  dateOfDeath: string | null;
+  idStatus: string | null;
+  regionOfOrigin: string | null;
+  localAreaOfOrigin: string | null;
+  /** Not yet returned by the API, so always null. */
+  maritalStatus: string | null;
+  address: EnhancedKycAddress;
+}
+
+/** The identity details submitted with the request, echoed back. */
+export interface EnhancedKycUserProvidedInfo {
+  givenNames: string | null;
+  lastName: string | null;
+  email: string | null;
+  phoneNumber: string | null;
+  /** The number the ID authority lookup ran with. Null when no lookup was recorded. */
+  idNumber: string | null;
 }
 
 /** basicKyc.verify → POST /v3/basic_kyc. Takes the same fields as enhancedKyc.verify. */
@@ -330,9 +402,13 @@ interface AmlParamsBase extends EntryParamsBase {
   strictMatch?: boolean;
   /** Alternate names to screen alongside the full name. At most 20. */
   aliases?: string[];
-  /** Reuse the name of the user's prior KYC enrollment. Requires userId. */
+  /**
+   * Reuse the name (and birth year) of the user's prior Biometric KYC or Document Verification
+   * enrollment. Requires userId, and that user must be an enrollee of your partner account with a
+   * prior KYC record that has a usable name and country.
+   */
   searchExistingUser?: boolean;
-  /** Sent as a body field. Required when searchExistingUser is true. */
+  /** Partner-provided user identifier. Sent as a body field. Required when searchExistingUser is true. */
   userId?: string;
 }
 
@@ -388,6 +464,7 @@ export interface AmlMonitoringNewsParams {
 
 /** verifications.replay optional body (spec §6.10, corrected to multipart). */
 export interface ReplayParams {
+  /** Override callback URL. Must be on your callback domain allowlist. If omitted, the stored callback URL is used. */
   callbackUrl?: string;
 }
 
@@ -566,6 +643,7 @@ export interface SmileLink {
   disabledAt?: string | null;
   partnerParams?: Record<string, unknown> | null;
   userId?: string | null;
+  /** Field names bound onto the link when it was created. Sorted; empty when none were bound. */
   tokenProvidedFields?: string[];
   tokenProvidedValues?: Record<string, unknown>;
   createdAt?: string;

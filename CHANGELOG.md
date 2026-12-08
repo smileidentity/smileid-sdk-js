@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `EnhancedKycResult`, the result of `enhancedKyc.verifySync`, now has typed `product`, `createdAt`, `completedAt`, `partnerParams`, `idFields` (`EnhancedKycIdFields`, with a parsed `EnhancedKycAddress`), `userProvidedInfo` (`EnhancedKycUserProvidedInfo`), `consent` and `antifraud`. Each is null when the response lacks it. `body` still holds the whole response.
 - `documents.verify`, `documents.verifyEnhanced` and `documents.verifyResidency` take `useEnrolledImage`, which compares the document with the user's enrolled selfie instead of a fresh capture. It needs `userId`, goes on the job's token rather than in the job body, and leaves `selfieImage` out of the request. `livenessImages`, if given, are checked against the enrolled selfie.
 
 ### Changed
