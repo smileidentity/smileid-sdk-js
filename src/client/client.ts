@@ -13,6 +13,7 @@ import * as ops from '../generated/operations/index.js';
 import { ValidationError } from '../errors/index.js';
 import { waitUntilComplete } from '../helpers/poll.js';
 import {
+  validateAllowNewEnroll,
   validateAml,
   validateAuthentication,
   validateBiometricKyc,
@@ -285,7 +286,11 @@ export class SmileID {
     this.biometric = {
       enroll: (params, options) => {
         validateUserDetails(params.userDetails);
-        return ops.registration(t, params, options);
+        return ops.registration(
+          validateAllowNewEnroll(params) ? t.withAllowNewEnrollGrant() : t,
+          params,
+          options,
+        );
       },
       authenticate: (params, options) => {
         validateUserDetails(params.userDetails);
@@ -294,7 +299,11 @@ export class SmileID {
       },
       compare: (params, options) => {
         validateUserDetails(params.userDetails);
-        return ops.compare(t, params, options);
+        return ops.compare(
+          validateAllowNewEnroll(params) ? t.withAllowNewEnrollGrant() : t,
+          params,
+          options,
+        );
       },
     };
 
