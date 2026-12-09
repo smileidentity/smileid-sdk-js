@@ -33,7 +33,9 @@ import {
   type EnhancedDocumentVerificationParams,
   type ResidencyDocumentVerificationParams,
   type EnhancedKycParams,
+  type EnhancedKycIdFields,
   type EnhancedKycResult,
+  type EnhancedKycUserProvidedInfo,
   type EnhancedKycSyncParams,
   type IdStatusParams,
   type IdStatusResponse,
@@ -227,6 +229,8 @@ function toEnhancedKycResult(json: unknown, headers: Headers): EnhancedKycResult
   const o = json as Record<string, unknown>;
   const str = (v: unknown): string | null => (typeof v === 'string' ? v : null);
   const header = (name: string): string | null => headers.get(name)?.trim() || null;
+  const record = (v: unknown): Record<string, unknown> | null =>
+    v !== null && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : null;
   return {
     jobId: header('smileid-job-id') ?? str(o.job_id),
     userId: header('user-id') ?? str(o.user_id),
@@ -236,6 +240,14 @@ function toEnhancedKycResult(json: unknown, headers: Headers): EnhancedKycResult
     kycReceipt: str(o.kyc_receipt),
     responseSignature: headers.get('response-signature'),
     responseTimestamp: headers.get('response-timestamp'),
+    product: str(o.product),
+    createdAt: str(o.created_at),
+    completedAt: str(o.completed_at),
+    partnerParams: record(o.partner_params),
+    idFields: camelizeKeys(record(o.id_fields)) as EnhancedKycIdFields | null,
+    userProvidedInfo: camelizeKeys(record(o.user_provided_info)) as EnhancedKycUserProvidedInfo | null,
+    consent: record(o.consent),
+    antifraud: record(o.antifraud),
     body: o,
   };
 }

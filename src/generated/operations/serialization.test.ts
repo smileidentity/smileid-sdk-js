@@ -580,7 +580,7 @@ test('enhancedKyc.verifySync: falls back to the body ids when the headers are ab
 });
 
 test('enhancedKyc.verifySync: missing or mistyped fields fall back to defaults', async () => {
-  const { fetch } = routerFetch(() => jsonResponse(200, { status: 7, extra: { a: 1 } }));
+  const { fetch } = routerFetch(() => jsonResponse(200, { status: 7, extra: { a: 1 }, consent: ['not', 'an', 'object'] }));
   const client = new SmileID({ partnerId: '1234', apiKey: 'k', fetch });
 
   const result = await client.enhancedKyc.verifySync(enhancedKycBase);
@@ -593,8 +593,110 @@ test('enhancedKyc.verifySync: missing or mistyped fields fall back to defaults',
     kycReceipt: null,
     responseSignature: null,
     responseTimestamp: null,
-    body: { status: 7, extra: { a: 1 } },
+    product: null,
+    createdAt: null,
+    completedAt: null,
+    partnerParams: null,
+    idFields: null,
+    userProvidedInfo: null,
+    consent: null,
+    antifraud: null,
+    body: { status: 7, extra: { a: 1 }, consent: ['not', 'an', 'object'] },
   });
+});
+
+test('enhancedKyc.verifySync: parses the id fields, user info and envelope into typed models', async () => {
+  const idFields = {
+    first_name: 'John',
+    other_names: 'Kola',
+    last_name: 'Doe',
+    full_name: 'John Kola Doe',
+    id_number: '00000000000',
+    date_of_birth: '1990-01-01',
+    gender: 'M',
+    issuance_date: null,
+    is_deceased: false,
+    expiration_date: null,
+    photo_url: 'https://example.com/photo.jpg',
+    phone_number: '+2348012345678',
+    phone_number_2: null,
+    document_link: null,
+    address_unparsed: '1 Main St, Lagos',
+    secondary_id_number: null,
+    nationality: 'NG',
+    country_of_birth: null,
+    place_of_birth: null,
+    place_of_issuance: null,
+    occupation: null,
+    email: null,
+    title: 'Mr',
+    date_of_death: null,
+    id_status: 'active',
+    region_of_origin: null,
+    local_area_of_origin: null,
+    marital_status: null,
+    address: {
+      address_line_1: '1 Main St',
+      address_line_2: null,
+      locality: 'Lagos',
+      sub_admin_area: null,
+      main_admin_area: 'Lagos',
+      postal_code: null,
+      country: 'NG',
+    },
+  };
+  const body = {
+    status: 'clear',
+    message: 'Verified',
+    reason: null,
+    created_at: '2026-03-10T12:00:00.000Z',
+    completed_at: '2026-03-10T12:00:04.000Z',
+    product: 'enhanced_kyc',
+    partner_params: { order_id: 'ORD-1' },
+    id_fields: idFields,
+    user_provided_info: {
+      given_names: 'John',
+      last_name: 'Doe',
+      email: 'john@example.com',
+      phone_number: null,
+      id_number: '00000000000',
+    },
+    consent: { granted: true },
+    antifraud: { risk_score: 3 },
+    kyc_receipt: null,
+  };
+  const { fetch } = routerFetch(() => jsonResponse(200, body));
+  const client = new SmileID({ partnerId: '1234', apiKey: 'k', fetch });
+
+  const result = await client.enhancedKyc.verifySync(enhancedKycBase);
+
+  assert.equal(result.product, 'enhanced_kyc');
+  assert.equal(result.createdAt, '2026-03-10T12:00:00.000Z');
+  assert.equal(result.completedAt, '2026-03-10T12:00:04.000Z');
+  assert.deepEqual(result.partnerParams, { order_id: 'ORD-1' });
+  assert.deepEqual(result.consent, { granted: true });
+  assert.deepEqual(result.antifraud, { risk_score: 3 });
+  assert.equal(result.kycReceipt, null);
+  assert.equal(result.idFields?.fullName, 'John Kola Doe');
+  assert.equal(result.idFields?.phoneNumber2, null);
+  assert.equal(result.idFields?.isDeceased, false);
+  assert.deepEqual(result.idFields?.address, {
+    addressLine1: '1 Main St',
+    addressLine2: null,
+    locality: 'Lagos',
+    subAdminArea: null,
+    mainAdminArea: 'Lagos',
+    postalCode: null,
+    country: 'NG',
+  });
+  assert.deepEqual(result.userProvidedInfo, {
+    givenNames: 'John',
+    lastName: 'Doe',
+    email: 'john@example.com',
+    phoneNumber: null,
+    idNumber: '00000000000',
+  });
+  assert.deepEqual(result.body, body);
 });
 
 test('enhancedKyc.verifySync: sends a callback URL the caller sets explicitly', async () => {
