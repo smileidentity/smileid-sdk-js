@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [13.6.0] - 2026-12-09
+
 ### Added
 
 - `EnhancedKycResult`, the result of `enhancedKyc.verifySync`, now has typed `product`, `createdAt`, `completedAt`, `partnerParams`, `idFields` (`EnhancedKycIdFields`, with a parsed `EnhancedKycAddress`), `userProvidedInfo` (`EnhancedKycUserProvidedInfo`), `consent` and `antifraud`. Each is null when the response lacks it. `body` still holds the whole response.
@@ -105,7 +107,8 @@ First public release.
   401.
 - Retry policy for idempotent operations, honouring `Retry-After`.
 
-[unreleased]: https://github.com/smileidentity/smileid-sdk-js/compare/v13.5.0...HEAD
+[unreleased]: https://github.com/smileidentity/smileid-sdk-js/compare/v13.6.0...HEAD
+[13.6.0]: https://github.com/smileidentity/smileid-sdk-js/compare/v13.5.0...v13.6.0
 [13.5.0]: https://github.com/smileidentity/smileid-sdk-js/compare/v13.4.0...v13.5.0
 [13.4.0]: https://github.com/smileidentity/smileid-sdk-js/compare/v13.3.0...v13.4.0
 [13.3.0]: https://github.com/smileidentity/smileid-sdk-js/compare/v13.2.0...v13.3.0
