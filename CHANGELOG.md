@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [13.5.0] - 2026-12-08
+
 ### Added
 
 - `documents.verify`, `documents.verifyEnhanced` and `documents.verifyResidency` take `useEnrolledImage`, which compares the document with the user's enrolled selfie instead of a fresh capture. It needs `userId`, goes on the job's token rather than in the job body, and leaves `selfieImage` out of the request. `livenessImages`, if given, are checked against the enrolled selfie.
@@ -104,7 +106,8 @@ First public release.
   401.
 - Retry policy for idempotent operations, honouring `Retry-After`.
 
-[unreleased]: https://github.com/smileidentity/smileid-sdk-js/compare/v13.4.0...HEAD
+[unreleased]: https://github.com/smileidentity/smileid-sdk-js/compare/v13.5.0...HEAD
+[13.5.0]: https://github.com/smileidentity/smileid-sdk-js/compare/v13.4.0...v13.5.0
 [13.4.0]: https://github.com/smileidentity/smileid-sdk-js/compare/v13.3.0...v13.4.0
 [13.3.0]: https://github.com/smileidentity/smileid-sdk-js/compare/v13.2.0...v13.3.0
 [13.2.0]: https://github.com/smileidentity/smileid-sdk-js/compare/v13.1.0...v13.2.0
