@@ -392,7 +392,8 @@ for (const [product, call] of Object.entries(documentOperations)) {
     assert.doesNotMatch(job.bodyText, /name="(use_enrolled_image|selfie_image)"/);
     // Liveness images, when given, are still sent: they are checked against the enrolled selfie.
     assert.equal(job.bodyText.match(/name="liveness_images"/g)?.length, 6);
-    assert.equal(job.headers['User-ID'], 'user-1');
+    assert.equal(job.headers['User-ID'], undefined);
+    assert.equal(fields(job).user_id, 'user-1');
   });
 
   test(`${product}: without the grant, the token carries none and the selfie is sent`, async () => {
@@ -459,6 +460,119 @@ test('the transport refuses a grant without a user', async () => {
     /userId is required/,
   );
   assert.equal(requests.length, 0);
+});
+
+const registerArgs = {
+  selfieImage: FAKE_IMAGE,
+  livenessImages: FAKE_LIVENESS,
+  userDetails,
+  consent,
+};
+const compareArgs = {
+  selfieImage: FAKE_IMAGE,
+  comparisonImage: FAKE_IMAGE,
+  comparisonImageType: 'ID_PHOTO' as const,
+  userDetails,
+  consent,
+};
+const allowNewEnrollOperations: Record<string, [string, (c: SmileID, p: object) => Promise<unknown>]> = {
+  smart_selfie_registration: ['/v3/registration', (c, p) => c.biometric.enroll({ ...registerArgs, ...p })],
+  smart_selfie_compare: ['/v3/compare', (c, p) => c.biometric.compare({ ...compareArgs, ...p })],
+};
+
+for (const [product, [path, call]] of Object.entries(allowNewEnrollOperations)) {
+  test(`${product}: binds the allow_new_enroll grant to its token and keeps it out of the body`, async () => {
+    const { fetch, requests } = routerFetch(accepted);
+    await call(new SmileID({ partnerId: '1234', apiKey: 'k', fetch }), {
+      allowNewEnroll: true,
+      userId: 'user-1',
+    });
+    const token = requests.find(isToken);
+    const job = requests.find((r) => !isToken(r));
+    assert.ok(token && job);
+    assert.ok(job.url.endsWith(path));
+    assert.deepEqual(fields(token), { user_id: 'user-1', product, allow_new_enroll: 'true' });
+    assert.doesNotMatch(job.bodyText, /name="allow_new_enroll"/);
+    assert.equal(fields(job).user_id, 'user-1');
+  });
+
+  test(`${product}: allowNewEnroll false sends no grant`, async () => {
+    const { fetch, requests } = routerFetch(accepted);
+    await call(new SmileID({ partnerId: '1234', apiKey: 'k', fetch }), {
+      allowNewEnroll: false,
+      userId: 'user-1',
+    });
+    assert.deepEqual(fields(requests.find(isToken)!), { user_id: 'user-1', product });
+  });
+
+  test(`${product}: the allow_new_enroll grant needs a userId`, () => {
+    const { fetch, requests } = routerFetch(accepted);
+    const client = new SmileID({ partnerId: '1234', apiKey: 'k', fetch });
+    assert.throws(
+      () => call(client, { allowNewEnroll: true }),
+      (err: unknown) =>
+        err instanceof ValidationError && /userId is required when allowNewEnroll/.test(err.message),
+    );
+    assert.equal(requests.length, 0);
+  });
+
+  test(`${product}: a non-boolean allowNewEnroll is rejected`, () => {
+    const { fetch, requests } = routerFetch(accepted);
+    const client = new SmileID({ partnerId: '1234', apiKey: 'k', fetch });
+    assert.throws(
+      () => call(client, { allowNewEnroll: 'true' as unknown as boolean, userId: 'user-1' }),
+      /allowNewEnroll must be a boolean/,
+    );
+    assert.equal(requests.length, 0);
+  });
+}
+
+test('the transport refuses an allow_new_enroll grant without a user', async () => {
+  const { fetch, requests } = routerFetch(accepted);
+  const transport = new Transport(resolveConfig({ partnerId: '1234', apiKey: 'k', fetch }));
+  await assert.rejects(
+    () =>
+      transport.withAllowNewEnrollGrant().execute({
+        method: 'POST',
+        path: '/v3/registration',
+        authenticated: true,
+        needsPartnerIdHeader: false,
+        idempotent: false,
+      }),
+    /userId is required when allowNewEnroll is true/,
+  );
+  assert.equal(requests.length, 0);
+});
+
+test('the transport refuses both grants on one token', async () => {
+  const { fetch, requests } = routerFetch(accepted);
+  const transport = new Transport(resolveConfig({ partnerId: '1234', apiKey: 'k', fetch }));
+  await assert.rejects(
+    () =>
+      transport.execute(
+        {
+          method: 'POST',
+          path: '/v3/registration',
+          authenticated: true,
+          needsPartnerIdHeader: false,
+          idempotent: false,
+          headers: { 'User-ID': 'user-1' },
+        },
+        { useEnrolledImage: true, allowNewEnroll: true },
+      ),
+    /useEnrolledImage and allowNewEnroll cannot both be true/,
+  );
+  assert.equal(requests.length, 0);
+});
+
+test('the allow_new_enroll grant does not reach later requests', async () => {
+  const { fetch, requests } = routerFetch((req) =>
+    req.url.endsWith('/v3/registration') ? accepted() : jobStatus(),
+  );
+  const client = new SmileID({ partnerId: '1234', apiKey: 'k', fetch });
+  await client.biometric.enroll({ ...registerArgs, allowNewEnroll: true, userId: 'user-1' });
+  await client.verifications.retrieve(jobId);
+  assert.equal(requests.filter(isToken)[1].bodyText, '');
 });
 
 for (const value of ['true', 'false', 1, null]) {

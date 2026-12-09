@@ -115,6 +115,25 @@ export function validateEnrolledImageGrant(params: {
 }
 
 /**
+ * The allow-new-enroll grant (biometric enroll and compare): allowNewEnroll must be a boolean,
+ * and true requires userId, the user the token binds the grant to. Returns whether the grant
+ * is requested.
+ */
+export function validateAllowNewEnroll(params: {
+  allowNewEnroll?: unknown;
+  userId?: string;
+}): boolean {
+  if (params.allowNewEnroll !== undefined && typeof params.allowNewEnroll !== 'boolean') {
+    throw new ValidationError({ message: 'allowNewEnroll must be a boolean.' });
+  }
+  if (params.allowNewEnroll !== true) return false;
+  if (!params.userId) {
+    throw new ValidationError({ message: 'userId is required when allowNewEnroll is true.' });
+  }
+  return true;
+}
+
+/**
  * biometric KYC (spec §6.4): useEnrolledImage requires userId and makes the
  * images optional; otherwise selfieImage and livenessImages are required.
  */

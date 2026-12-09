@@ -52,6 +52,8 @@ export interface RequestPlan {
 export interface ExecuteOptions {
   /** Bind the enrolled-image grant into the request's token (never sent in the job body). */
   useEnrolledImage?: boolean;
+  /** Bind the replace-enrolled-selfie grant into the request's token (never sent in the job body). */
+  allowNewEnroll?: boolean;
 }
 
 /** The parsed outcome of a request. */
@@ -135,12 +137,19 @@ export class Transport {
     return granting;
   }
 
+  /** A view of this transport whose requests carry the allow-new-enroll grant in their token. */
+  withAllowNewEnrollGrant(): Transport {
+    const granting = Object.create(this) as Transport;
+    granting.execute = (plan) => this.execute(plan, { allowNewEnroll: true });
+    return granting;
+  }
+
   /** Execute a request plan, applying auth, retries, and error parsing. */
   async execute(plan: RequestPlan, options: ExecuteOptions = {}): Promise<TransportResult> {
     const url = this.buildUrl(plan);
     let attempt = 0;
     const token = plan.authenticated
-      ? await this.mintToken(plan, options.useEnrolledImage === true)
+      ? await this.mintToken(plan, options)
       : undefined;
 
     for (;;) {
@@ -238,15 +247,24 @@ export class Transport {
 
   /**
    * Mint a token bound to this one request's user, product and grant. Tokens
-   * are never shared: a grant authorises a captureless job for one user and
-   * must not reach any other call.
+   * are never shared: a grant authorises something for one user (useEnrolledImage:
+   * a captureless job; allowNewEnroll: replacing their enrolled selfie) and must
+   * not reach any other call. The API takes grants only from the token request,
+   * needs a user for each, and refuses a token with both.
    */
-  private async mintToken(plan: RequestPlan, useEnrolledImage: boolean): Promise<string> {
+  private async mintToken(plan: RequestPlan, options: ExecuteOptions): Promise<string> {
+    const useEnrolledImage = options.useEnrolledImage === true;
+    const allowNewEnroll = options.allowNewEnroll === true;
+    if (useEnrolledImage && allowNewEnroll) {
+      throw new ValidationError({
+        message: 'useEnrolledImage and allowNewEnroll cannot both be true.',
+      });
+    }
     const product = productForPath(plan.path);
     const userId = product === undefined ? undefined : jobUserId(plan);
-    if (useEnrolledImage && userId === undefined) {
+    if ((useEnrolledImage || allowNewEnroll) && userId === undefined) {
       throw new ValidationError({
-        message: 'userId is required when useEnrolledImage is true.',
+        message: `userId is required when ${useEnrolledImage ? 'useEnrolledImage' : 'allowNewEnroll'} is true.`,
       });
     }
     const parts: MultipartPart[] = [];
@@ -256,6 +274,7 @@ export class Transport {
     claim('user_id', userId);
     claim('product', product);
     if (useEnrolledImage) claim('use_enrolled_image', 'true');
+    if (allowNewEnroll) claim('allow_new_enroll', 'true');
     // The token endpoint documents lowercase header names; send them verbatim.
     const result = await this.execute({
       method: 'POST',

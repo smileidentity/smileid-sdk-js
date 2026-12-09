@@ -49,7 +49,7 @@ function countParts(body: string, name: string): number {
 }
 
 // Matrix item 1: golden multipart serialization (spec §6.1).
-test('enhanced_kyc: scalar + JSON parts, User-ID header, no Partner-ID header', async () => {
+test('enhanced_kyc: scalar + JSON parts, user_id in the body, no User-ID or Partner-ID header', async () => {
   const { fetch, requests } = routerFetch(() => accepted202('Accepted'));
   const client = new SmileID({ partnerId: '1234', apiKey: 'k', fetch });
 
@@ -67,7 +67,7 @@ test('enhanced_kyc: scalar + JSON parts, User-ID header, no Partner-ID header', 
 
   const req = opRequest(requests);
   assert.match(req.url, /\/v3\/enhanced_kyc$/);
-  assert.equal(req.headers['User-ID'], 'user_01h8x9y2z3a4b5c6d7e8f9g0h1');
+  assert.equal(req.headers['User-ID'], undefined, 'user_id goes in the body');
   assert.equal(req.headers['SmileID-Partner-ID'], undefined, 'no Partner-ID header for enhanced_kyc');
   assert.ok(req.headers['SmileID-Token'], 'token attached');
   assert.equal(req.headers['SmileID-Source-SDK'], 'node');
@@ -84,6 +84,7 @@ test('enhanced_kyc: scalar + JSON parts, User-ID header, no Partner-ID header', 
   assert.match(body, /Content-Disposition: form-data; name="country"\r\n\r\nNG\r\n/);
   assert.match(body, /name="id_type"\r\n\r\nNIN\r\n/);
   assert.match(body, /name="id_number"\r\n\r\n12345678901\r\n/);
+  assert.match(body, /name="user_id"\r\n\r\nuser_01h8x9y2z3a4b5c6d7e8f9g0h1\r\n/);
   // JSON object parts carry Content-Type: application/json and snake_case keys.
   assert.match(
     body,
@@ -490,7 +491,7 @@ test('enhancedKyc.verifySync: golden request', async () => {
   const req = opRequest(requests);
   assert.equal(req.method, 'POST');
   assert.match(req.url, /\/v3\/enhanced_kyc\/sync$/);
-  assert.equal(req.headers['User-ID'], 'user_01h8x9y2z3a4b5c6d7e8f9g0h1');
+  assert.equal(req.headers['User-ID'], undefined, 'user_id goes in the body');
   assert.equal(req.headers['SmileID-Partner-ID'], undefined);
   assert.equal(req.headers['SmileID-Idempotency-Key'], undefined);
   assert.ok(req.headers['SmileID-Token'], 'token attached');
@@ -509,6 +510,7 @@ test('enhancedKyc.verifySync: golden request', async () => {
     text('country', 'NG') +
       text('id_type', 'NIN') +
       text('id_number', '12345678901') +
+      text('user_id', 'user_01h8x9y2z3a4b5c6d7e8f9g0h1') +
       text('bank_code', '044') +
       text('operator', 'MTN') +
       json(
@@ -701,7 +703,7 @@ test('enhancedKyc.verifySync: after a 408, retrieve reads the job named by the e
 });
 
 // spec §6.2
-test('document_verification: repeated liveness_images parts, Partner-ID header, binary parts', async () => {
+test('document_verification: repeated liveness_images parts, user_id in the body, no Partner-ID header, binary parts', async () => {
   const { fetch, requests } = routerFetch(() => accepted202('accepted'));
   const client = new SmileID({ partnerId: '1234', apiKey: 'k', fetch });
 
@@ -717,8 +719,10 @@ test('document_verification: repeated liveness_images parts, Partner-ID header, 
   assert.equal(accepted.isAccepted, true);
 
   const req = opRequest(requests);
-  assert.equal(req.headers['SmileID-Partner-ID'], '1234');
+  assert.equal(req.headers['SmileID-Partner-ID'], undefined);
+  assert.equal(req.headers['User-ID'], undefined);
   const body = req.bodyText;
+  assert.match(body, /name="user_id"\r\n\r\nuser_1\r\n/);
   // Repeated field, one part per image — never CSV/indexed.
   assert.equal(countParts(body, 'liveness_images'), 6);
   assert.equal(countParts(body, 'liveness_images[0]'), 0);
@@ -826,6 +830,21 @@ test('id_status: sends country + id_type query params with a token', async () =>
   assert.ok(req.headers['SmileID-Token']);
 });
 
+test('id_status: sandboxStatus is sent as sandbox_status, and left out when unset', async () => {
+  const { fetch, requests } = routerFetch(() => jsonResponse(200, { last_known_status: 'offline' }));
+  const client = new SmileID({ partnerId: '1234', apiKey: 'k', fetch });
+
+  await client.services.idStatus({ country: 'NG', idType: 'NIN', sandboxStatus: 'offline' });
+  assert.match(opRequest(requests).url, /sandbox_status=offline/);
+
+  const unset = routerFetch(() => jsonResponse(200, { last_known_status: 'online' }));
+  await new SmileID({ partnerId: '1234', apiKey: 'k', fetch: unset.fetch }).services.idStatus({
+    country: 'NG',
+    idType: 'NIN',
+  });
+  assert.doesNotMatch(opRequest(unset.requests).url, /sandbox_status/);
+});
+
 // POST /v3/services/id_number_rate_limit_reset — multipart body, token with no product.
 test('id_number_rate_limit_reset: sends the three parts and a token with no product', async () => {
   const { fetch, requests } = routerFetch(() =>
@@ -866,8 +885,8 @@ test('bank_codes: camelCases the response and attaches no token', async () => {
   assert.match(req.url, /country=NG/);
 });
 
-// spec §6.3 — enhanced document verification requires id_type and Partner-ID header.
-test('enhanced_document_verification: Partner-ID header, id_type part, repeated liveness', async () => {
+// spec §6.3 — enhanced document verification requires id_type; user_id goes in the body.
+test('enhanced_document_verification: no Partner-ID header, user_id and id_type parts, repeated liveness', async () => {
   const { fetch, requests } = routerFetch(() => accepted202('accepted'));
   const client = new SmileID({ partnerId: '1234', apiKey: 'k', fetch });
 
@@ -879,16 +898,18 @@ test('enhanced_document_verification: Partner-ID header, id_type part, repeated 
     document: FAKE_IMAGE,
     userDetails,
     consent,
+    userId: 'user_1',
   });
 
   const req = opRequest(requests);
   assert.match(req.url, /\/v3\/enhanced_document_verification$/);
-  assert.equal(req.headers['SmileID-Partner-ID'], '1234');
+  assert.equal(req.headers['SmileID-Partner-ID'], undefined);
+  assert.match(req.bodyText, /name="user_id"\r\n\r\nuser_1\r\n/);
   assert.match(req.bodyText, /name="id_type"\r\n\r\nPASSPORT\r\n/);
   assert.equal(countParts(req.bodyText, 'liveness_images'), 6);
 });
 
-// residency document verification — visa part, PASSPORT id_type, Partner-ID header.
+// residency document verification — visa part, PASSPORT id_type, user_id in the body.
 test('residency_document_verification: visa part, id_type defaults to PASSPORT, repeated liveness', async () => {
   const { fetch, requests } = routerFetch(() => accepted202('accepted'));
   const client = new SmileID({ partnerId: '1234', apiKey: 'k', fetch });
@@ -901,18 +922,20 @@ test('residency_document_verification: visa part, id_type defaults to PASSPORT, 
     visa: FAKE_IMAGE,
     userDetails,
     consent,
+    userId: 'user_1',
   });
 
   const req = opRequest(requests);
   assert.match(req.url, /\/v3\/residency_document_verification$/);
-  assert.equal(req.headers['SmileID-Partner-ID'], '1234');
+  assert.equal(req.headers['SmileID-Partner-ID'], undefined);
+  assert.match(req.bodyText, /name="user_id"\r\n\r\nuser_1\r\n/);
   assert.match(req.bodyText, /name="id_type"\r\n\r\nPASSPORT\r\n/);
   assert.equal(countParts(req.bodyText, 'visa'), 1);
   assert.equal(countParts(req.bodyText, 'liveness_images'), 6);
 });
 
-// spec §6.4 — biometric KYC: Partner-ID header, id fields, repeated liveness.
-test('biometric_kyc: Partner-ID header and id scalar parts', async () => {
+// spec §6.4 — biometric KYC: user_id in the body, id fields, repeated liveness.
+test('biometric_kyc: user_id in the body, no Partner-ID header, id scalar parts', async () => {
   const { fetch, requests } = routerFetch(() => accepted202('accepted'));
   const client = new SmileID({ partnerId: '1234', apiKey: 'k', fetch });
 
@@ -929,8 +952,9 @@ test('biometric_kyc: Partner-ID header and id scalar parts', async () => {
 
   const req = opRequest(requests);
   assert.match(req.url, /\/v3\/biometric_kyc$/);
-  assert.equal(req.headers['SmileID-Partner-ID'], '1234');
-  assert.equal(req.headers['User-ID'], 'user_1');
+  assert.equal(req.headers['SmileID-Partner-ID'], undefined);
+  assert.equal(req.headers['User-ID'], undefined);
+  assert.match(req.bodyText, /name="user_id"\r\n\r\nuser_1\r\n/);
   assert.match(req.bodyText, /name="id_number"\r\n\r\n12345678901\r\n/);
   assert.equal(countParts(req.bodyText, 'liveness_images'), 6);
 });
@@ -956,8 +980,8 @@ test('biometric_kyc: useEnrolledImage sends no images and no use_enrolled_image 
   assert.equal(countParts(req.bodyText, 'use_enrolled_image'), 0);
 });
 
-// spec §6.5 — registration: no Partner-ID header, boolean scalar as "true".
-test('registration: no Partner-ID header, allow_new_enroll as text "true"', async () => {
+// spec §6.5 — registration: user_id in the body; allow_new_enroll is a token grant, never a body part.
+test('registration: user_id in the body, allow_new_enroll kept out of it', async () => {
   const { fetch, requests } = routerFetch(() => accepted202('Accepted'));
   const client = new SmileID({ partnerId: '1234', apiKey: 'k', fetch });
 
@@ -973,8 +997,9 @@ test('registration: no Partner-ID header, allow_new_enroll as text "true"', asyn
   const req = opRequest(requests);
   assert.match(req.url, /\/v3\/registration$/);
   assert.equal(req.headers['SmileID-Partner-ID'], undefined);
-  assert.equal(req.headers['User-ID'], 'user_1');
-  assert.match(req.bodyText, /name="allow_new_enroll"\r\n\r\ntrue\r\n/);
+  assert.equal(req.headers['User-ID'], undefined);
+  assert.match(req.bodyText, /name="user_id"\r\n\r\nuser_1\r\n/);
+  assert.equal(countParts(req.bodyText, 'allow_new_enroll'), 0);
 });
 
 // spec §6.7 — compare: comparison image + type, optional body user_id.
