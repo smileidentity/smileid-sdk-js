@@ -68,6 +68,15 @@ export interface MetadataItem {
   value: string;
 }
 
+/**
+ * A single device detail entry. Smile ID reads only the entry named `ip`: the IP address of the
+ * end user's device, as your server saw it.
+ */
+export interface DeviceDetail {
+  name: string;
+  value: string;
+}
+
 /** Fields shared by the entry endpoints that always carry consent + user details. */
 interface EntryParamsBase {
   consent: Consent;
@@ -75,6 +84,11 @@ interface EntryParamsBase {
   callbackUrl?: string;
   partnerParams?: PartnerParams;
   metadata?: MetadataItem[];
+  /**
+   * Details of the end user's device, sent when you call the API from your own server. Send
+   * either `deviceDetails` or `metadata`, not both: the API rejects a request with both.
+   */
+  deviceDetails?: DeviceDetail[];
 }
 
 /** enhanced_kyc.verify (spec §6.1). */
