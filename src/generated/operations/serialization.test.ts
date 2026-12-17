@@ -2364,10 +2364,9 @@ test('every entry operation sends device_details as a JSON part, and leaves it o
     await call(deviceDetails);
     const withIt = opRequest(requests);
     assert.ok(withIt.url.endsWith(path), path);
-    assert.match(
-      withIt.bodyText,
-      new RegExp(
-        `name="device_details"\\r\\nContent-Type: application/json\\r\\n\\r\\n${wire.replace(/[[\]{}]/g, '\\$&')}\\r\\n`,
+    assert.ok(
+      withIt.bodyText.includes(
+        `name="device_details"\r\nContent-Type: application/json\r\n\r\n${wire}\r\n`,
       ),
       path,
     );
