@@ -122,6 +122,8 @@ test('retrieve still returns not_found on a 404 JSON body', async () => {
   const client = new SmileID({ partnerId: '1234', apiKey: 'k', fetch });
   const js = await client.verifications.retrieve('job_01h8x9y2z3a4b5c6d7e8f9g0h1');
   assert.equal(js.isNotFound, true);
+  // A body without created_at parses to null.
+  assert.equal(js.createdAt, null);
 });
 
 // Fleet standard: path params are URL-encoded as single path segments.
