@@ -7,12 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [13.5.0] - 2026-12-08
-
 ### Added
 
-- `documents.verify`, `documents.verifyEnhanced` and `documents.verifyResidency` take `useEnrolledImage`, which compares the document with the user's enrolled selfie instead of a fresh capture. It needs `userId`, goes on the job's token rather than in the job body, and leaves `selfieImage` out of the request. `livenessImages`, if given, are checked against the enrolled selfie.
-
+- `JobStatus.createdAt`, from the `created_at` field that `GET /v3/status/{job_id}` always returns: when the API generated the status response. It is null when the response lacks it.
 - `services.idStatus` takes an optional `sandboxStatus`, for sandbox only. It fakes the provider's state: `online` (the default), `interruption`, `offline` or `no_data` (a 400 no-data error). Production ignores it but still rejects a value not on that list.
 
 ### Changed
@@ -20,6 +17,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `userId` is sent in the request body instead of the legacy `User-ID` header on `enhancedKyc.verify`, `enhancedKyc.verifySync`, `documents.verify`, `documents.verifyEnhanced`, `documents.verifyResidency`, `biometricKyc.verify` and `biometric.enroll`. The token still carries the same `user_id`. Method signatures are unchanged.
 - `documents.verify`, `documents.verifyEnhanced`, `documents.verifyResidency` and `biometricKyc.verify` no longer send the `SmileID-Partner-ID` header. The API ignored it there, because the token names the partner. The token request still sends it.
 - `allowNewEnroll: true` on `biometric.enroll` and `biometric.compare` now takes effect: a passing job replaces the enrolled user's selfie. Until now the SDK sent it in the job body, where the API discards it, so check any call that passes it before you upgrade. It is a token grant, so the SDK now sends it on the `POST /v3/token` request, as it does `useEnrolledImage`. It needs `userId`, which the SDK binds into the same token, and raises `ValidationError` before any request without one or for a value that is not a boolean. A token request with both `allowNewEnroll` and `useEnrolledImage` raises `ValidationError` too.
+
+## [13.6.0] - 2026-12-09
+
+### Added
+
+- `EnhancedKycResult`, the result of `enhancedKyc.verifySync`, now has typed `product`, `createdAt`, `completedAt`, `partnerParams`, `idFields` (`EnhancedKycIdFields`, with a parsed `EnhancedKycAddress`), `userProvidedInfo` (`EnhancedKycUserProvidedInfo`), `consent` and `antifraud`. Each is null when the response lacks it. `body` still holds the whole response.
+
+## [13.5.0] - 2026-12-08
+
+### Added
+
+- `documents.verify`, `documents.verifyEnhanced` and `documents.verifyResidency` take `useEnrolledImage`, which compares the document with the user's enrolled selfie instead of a fresh capture. It needs `userId`, goes on the job's token rather than in the job body, and leaves `selfieImage` out of the request. `livenessImages`, if given, are checked against the enrolled selfie.
+
+### Changed
+
 - `documents.verify`, `documents.verifyEnhanced` and `documents.verifyResidency` no longer require `selfieImage` and `livenessImages`, as the spec has them optional. A missing image is left out of the request. The API still requires them unless the job's token grants `use_enrolled_image`.
 - `smileLinks.update` is retried automatically like other idempotent calls. It only changes the link, so a repeat is safe.
 - `aml.screenSync` is retried automatically when you pass an `idempotencyKey`, because a repeated key returns the original result. Without a key it is still never retried. A key that is not 16 to 128 characters of `A-Z a-z 0-9 - _` now raises a `ValidationError` before the request is sent.
@@ -106,7 +118,8 @@ First public release.
   401.
 - Retry policy for idempotent operations, honouring `Retry-After`.
 
-[unreleased]: https://github.com/smileidentity/smileid-sdk-js/compare/v13.5.0...HEAD
+[unreleased]: https://github.com/smileidentity/smileid-sdk-js/compare/v13.6.0...HEAD
+[13.6.0]: https://github.com/smileidentity/smileid-sdk-js/compare/v13.5.0...v13.6.0
 [13.5.0]: https://github.com/smileidentity/smileid-sdk-js/compare/v13.4.0...v13.5.0
 [13.4.0]: https://github.com/smileidentity/smileid-sdk-js/compare/v13.3.0...v13.4.0
 [13.3.0]: https://github.com/smileidentity/smileid-sdk-js/compare/v13.2.0...v13.3.0
