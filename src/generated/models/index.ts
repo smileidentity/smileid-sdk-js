@@ -98,7 +98,7 @@ export interface EnhancedKycParams extends EntryParamsBase {
   idNumber: string;
   bankCode?: string;
   operator?: string;
-  /** Sent as the User-ID header. */
+  /** Sent as the user_id body field. */
   userId?: string;
 }
 
@@ -302,7 +302,7 @@ export interface DocumentVerificationParams extends EntryParamsBase {
   country: string;
   /** Optional; auto-classified if omitted. */
   idType?: string;
-  /** Sent as the User-ID header. */
+  /** Sent as the user_id body field. */
   userId?: string;
   /**
    * Compare the document with the user's enrolled selfie instead of a fresh capture. Requires
@@ -322,7 +322,7 @@ export interface EnhancedDocumentVerificationParams extends EntryParamsBase {
   documentBack?: BinaryInput;
   country: string;
   idType: string;
-  /** Sent as the User-ID header. */
+  /** Sent as the user_id body field. */
   userId?: string;
   /**
    * Compare the document with the user's enrolled selfie instead of a fresh capture. Requires
@@ -348,7 +348,7 @@ export interface ResidencyDocumentVerificationParams extends EntryParamsBase {
   country: string;
   /** Optional; defaults to PASSPORT, the only value the API accepts. */
   idType?: 'PASSPORT';
-  /** Sent as the User-ID header. */
+  /** Sent as the user_id body field. */
   userId?: string;
   /**
    * Compare the document with the user's enrolled selfie instead of a fresh capture. Requires
@@ -368,7 +368,7 @@ export interface BiometricKycParams extends EntryParamsBase {
   idType: string;
   idNumber: string;
   sandboxResult?: number;
-  /** Sent as the User-ID header. */
+  /** Sent as the user_id body field. */
   userId?: string;
 }
 
@@ -376,9 +376,13 @@ export interface BiometricKycParams extends EntryParamsBase {
 export interface RegistrationParams extends EntryParamsBase {
   selfieImage: BinaryInput;
   livenessImages: BinaryInput[];
+  /**
+   * Let a passing job replace the selfie of a user who is already enrolled. Requires userId.
+   * Granted through the job's token, never sent in the job body.
+   */
   allowNewEnroll?: boolean;
   sandboxResult?: number;
-  /** Sent as the User-ID header. */
+  /** Sent as the user_id body field. */
   userId?: string;
 }
 
@@ -400,6 +404,10 @@ export interface CompareParams extends EntryParamsBase {
   comparisonImage: BinaryInput;
   comparisonImageType: ComparisonImageType;
   livenessImages?: BinaryInput[];
+  /**
+   * Let a passing job replace the selfie of a user who is already enrolled. Requires userId.
+   * Granted through the job's token, never sent in the job body.
+   */
   allowNewEnroll?: boolean;
   /** Optional; serialized as a body field. If set and it passes, enrolls the user. */
   userId?: string;
@@ -539,6 +547,12 @@ export interface SupportedDocumentsParams {
 export interface IdStatusParams {
   country: string;
   idType: string;
+  /**
+   * Sandbox only: fakes the provider's state. One of `online` (the default), `interruption`,
+   * `offline` or `no_data` (a 400 no-data error). Production ignores it but still rejects a
+   * value not on that list.
+   */
+  sandboxStatus?: 'online' | 'interruption' | 'offline' | 'no_data';
 }
 
 /** services.resetIdNumberRateLimit body: the blocked ID number to unblock. */
@@ -764,17 +778,21 @@ export class JobStatus {
   readonly jobId: string | null;
   readonly userId: string | null;
   readonly message: string | null;
+  /** When the API generated this status response (ISO 8601), or null if the response lacks it. */
+  readonly createdAt: string | null;
 
   constructor(fields: {
     status: string;
     jobId?: string | null;
     userId?: string | null;
     message?: string | null;
+    createdAt?: string | null;
   }) {
     this.status = fields.status;
     this.jobId = fields.jobId ?? null;
     this.userId = fields.userId ?? null;
     this.message = fields.message ?? null;
+    this.createdAt = fields.createdAt ?? null;
   }
 
   /**

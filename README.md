@@ -278,6 +278,8 @@ const accepted = await smile.biometric.enroll({
 });
 ```
 
+To let a passing job replace the selfie of a user who is already enrolled, set `allowNewEnroll: true` and pass that user's `userId`. `biometric.compare` takes the same option. The SDK sends it on the token request, the only place the API accepts it.
+
 ### Biometric authentication
 
 Authenticates a previously enrolled user against a fresh selfie and liveness capture. `userId` is required and must match an enrolled user.
@@ -407,6 +409,7 @@ status.status;       // e.g. "clear"
 status.isComplete;   // true on any decision, i.e. not processing and not not_found
 status.isProcessing; // true while running
 status.message;      // e.g. "Job completed"
+status.createdAt;    // when the API generated this response, e.g. "2026-07-07T12:34:56.000Z"
 ```
 
 ### Wait for completion
@@ -485,6 +488,10 @@ const { validDocuments } = await smile.services.supportedDocuments({ countryCode
 ```ts
 const status = await smile.services.idStatus({ country: 'NG', idType: 'NIN' });
 status.lastKnownStatus; // "online"
+
+// Sandbox only: fake the provider's state to test how your flow handles it.
+// One of online (the default), interruption, offline or no_data (a 400 error).
+await smile.services.idStatus({ country: 'NG', idType: 'NIN', sandboxStatus: 'offline' });
 ```
 
 ### Reset an ID number's rate limit

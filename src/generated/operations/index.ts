@@ -178,6 +178,7 @@ function toJobStatus(json: unknown): JobStatus {
     jobId: typeof o.job_id === 'string' ? o.job_id : null,
     userId: typeof o.user_id === 'string' ? o.user_id : null,
     message: typeof o.message === 'string' ? o.message : null,
+    createdAt: typeof o.created_at === 'string' ? o.created_at : null,
   });
 }
 
@@ -312,6 +313,7 @@ function enhancedKycParts(
     ...scalar('country', params.country),
     ...scalar('id_type', params.idType),
     ...scalar('id_number', params.idNumber),
+    ...scalar('user_id', params.userId),
     ...scalar('bank_code', params.bankCode),
     ...scalar('operator', params.operator),
     ...scalar('callback_url', callbackUrl),
@@ -334,7 +336,6 @@ export async function enhancedKyc(
     authenticated: true,
     needsPartnerIdHeader: false,
     idempotent: false,
-    headers: { 'User-ID': params.userId },
     multipart: buildMultipart(
       enhancedKycParts(params, effectiveCallback(params.callbackUrl, opts, transport)),
     ),
@@ -354,7 +355,6 @@ export async function enhancedKycSync(
     authenticated: true,
     needsPartnerIdHeader: false,
     idempotent: false, // never auto-retried: a repeat would be a second billed lookup
-    headers: { 'User-ID': params.userId },
     multipart: buildMultipart(enhancedKycParts(params, explicitCallback(params.callbackUrl, opts))),
     ...planExtras(opts),
   });
@@ -424,6 +424,7 @@ export async function documentVerification(
   const parts: MultipartPart[] = [
     ...scalar('country', params.country),
     ...scalar('id_type', params.idType),
+    ...scalar('user_id', params.userId),
     ...scalar('callback_url', effectiveCallback(params.callbackUrl, opts, transport)),
     ...(params.selfieImage !== undefined
       ? [await jpegPart('selfie_image', params.selfieImage, 'selfie.jpg')]
@@ -443,9 +444,8 @@ export async function documentVerification(
     method: 'POST',
     path: '/v3/document_verification',
     authenticated: true,
-    needsPartnerIdHeader: true,
+    needsPartnerIdHeader: false,
     idempotent: false,
-    headers: { 'User-ID': params.userId },
     multipart: buildMultipart(parts),
     ...planExtras(opts),
   });
@@ -460,6 +460,7 @@ export async function enhancedDocumentVerification(
   const parts: MultipartPart[] = [
     ...scalar('country', params.country),
     ...scalar('id_type', params.idType),
+    ...scalar('user_id', params.userId),
     ...scalar('callback_url', effectiveCallback(params.callbackUrl, opts, transport)),
     ...(params.selfieImage !== undefined
       ? [await jpegPart('selfie_image', params.selfieImage, 'selfie.jpg')]
@@ -479,9 +480,8 @@ export async function enhancedDocumentVerification(
     method: 'POST',
     path: '/v3/enhanced_document_verification',
     authenticated: true,
-    needsPartnerIdHeader: true,
+    needsPartnerIdHeader: false,
     idempotent: false,
-    headers: { 'User-ID': params.userId },
     multipart: buildMultipart(parts),
     ...planExtras(opts),
   });
@@ -496,6 +496,7 @@ export async function residencyDocumentVerification(
   const parts: MultipartPart[] = [
     ...scalar('country', params.country),
     ...scalar('id_type', params.idType ?? 'PASSPORT'),
+    ...scalar('user_id', params.userId),
     ...scalar('callback_url', effectiveCallback(params.callbackUrl, opts, transport)),
     ...(params.selfieImage !== undefined
       ? [await jpegPart('selfie_image', params.selfieImage, 'selfie.jpg')]
@@ -516,9 +517,8 @@ export async function residencyDocumentVerification(
     method: 'POST',
     path: '/v3/residency_document_verification',
     authenticated: true,
-    needsPartnerIdHeader: true,
+    needsPartnerIdHeader: false,
     idempotent: false,
-    headers: { 'User-ID': params.userId },
     multipart: buildMultipart(parts),
     ...planExtras(opts),
   });
@@ -534,6 +534,7 @@ export async function biometricKyc(
     ...scalar('country', params.country),
     ...scalar('id_type', params.idType),
     ...scalar('id_number', params.idNumber),
+    ...scalar('user_id', params.userId),
     ...scalar('sandbox_result', params.sandboxResult),
     ...scalar('callback_url', effectiveCallback(params.callbackUrl, opts, transport)),
     ...(params.selfieImage
@@ -550,9 +551,8 @@ export async function biometricKyc(
     method: 'POST',
     path: '/v3/biometric_kyc',
     authenticated: true,
-    needsPartnerIdHeader: true,
+    needsPartnerIdHeader: false,
     idempotent: false,
-    headers: { 'User-ID': params.userId },
     multipart: buildMultipart(parts),
     ...planExtras(opts),
   });
@@ -565,7 +565,7 @@ export async function registration(
   opts?: RequestOptions,
 ): Promise<AcceptedResponse> {
   const parts: MultipartPart[] = [
-    ...scalar('allow_new_enroll', params.allowNewEnroll),
+    ...scalar('user_id', params.userId),
     ...scalar('sandbox_result', params.sandboxResult),
     ...scalar('callback_url', effectiveCallback(params.callbackUrl, opts, transport)),
     await jpegPart('selfie_image', params.selfieImage, 'selfie.jpg'),
@@ -582,7 +582,6 @@ export async function registration(
     authenticated: true,
     needsPartnerIdHeader: false,
     idempotent: false,
-    headers: { 'User-ID': params.userId },
     multipart: buildMultipart(parts),
     ...planExtras(opts),
   });
@@ -627,7 +626,6 @@ export async function compare(
   // user_id is an optional body field here (spec §6.7).
   const parts: MultipartPart[] = [
     ...scalar('comparison_image_type', params.comparisonImageType),
-    ...scalar('allow_new_enroll', params.allowNewEnroll),
     ...scalar('user_id', params.userId),
     ...scalar('sandbox_result', params.sandboxResult),
     ...scalar('callback_url', effectiveCallback(params.callbackUrl, opts, transport)),
@@ -888,7 +886,11 @@ export async function idStatus(
     authenticated: true,
     needsPartnerIdHeader: false,
     idempotent: true,
-    query: { country: params.country, id_type: params.idType },
+    query: {
+      country: params.country,
+      id_type: params.idType,
+      sandbox_status: params.sandboxStatus,
+    },
     ...planExtras(opts),
   });
   return camelizeKeys(result.json) as IdStatusResponse;
