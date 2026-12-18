@@ -2278,3 +2278,115 @@ test('smileLinks.update: needs idTypes or isDisabled, and is retried like other 
   assert.equal(ops.length, 3);
   for (const req of ops) assert.equal(req.method, 'PUT');
 });
+
+// device_details (spec v3.1287.0): a JSON part on every entry operation, left out when not given.
+test('every entry operation sends device_details as a JSON part, and leaves it out when not given', async () => {
+  const { fetch, requests } = routerFetch(() => jsonResponse(200, {}));
+  const client = new SmileID({ partnerId: '1234', apiKey: 'k', fetch });
+  const deviceDetails = [{ name: 'ip', value: '102.89.1.10' }];
+  const wire = '[{"name":"ip","value":"102.89.1.10"}]';
+  const doc = { country: 'NG', document: FAKE_IMAGE, userDetails, consent };
+  const selfies = { selfieImage: FAKE_IMAGE, livenessImages: FAKE_LIVENESS, userDetails, consent };
+  const calls: Array<[string, (d?: typeof deviceDetails) => Promise<unknown>]> = [
+    ['/v3/enhanced_kyc', (d) => client.enhancedKyc.verify({ ...enhancedKycBase, deviceDetails: d })],
+    ['/v3/enhanced_kyc/sync', (d) => client.enhancedKyc.verifySync({ ...enhancedKycBase, deviceDetails: d })],
+    ['/v3/basic_kyc', (d) => client.basicKyc.verify({ ...basicKycBase, deviceDetails: d })],
+    ['/v3/basic_kyc/sync', (d) => client.basicKyc.verifySync({ ...basicKycBase, deviceDetails: d })],
+    ['/v3/document_verification', (d) => client.documents.verify({ ...doc, deviceDetails: d })],
+    [
+      '/v3/enhanced_document_verification',
+      (d) => client.documents.verifyEnhanced({ ...doc, idType: 'PASSPORT', deviceDetails: d }),
+    ],
+    [
+      '/v3/residency_document_verification',
+      (d) => client.documents.verifyResidency({ ...doc, visa: FAKE_IMAGE, deviceDetails: d }),
+    ],
+    [
+      '/v3/biometric_kyc',
+      (d) =>
+        client.biometricKyc.verify({
+          ...selfies,
+          country: 'NG',
+          idType: 'NIN',
+          idNumber: '12345678901',
+          deviceDetails: d,
+        }),
+    ],
+    ['/v3/registration', (d) => client.biometric.enroll({ ...selfies, deviceDetails: d })],
+    [
+      '/v3/authentication',
+      (d) => client.biometric.authenticate({ ...selfies, userId: 'user_1', deviceDetails: d }),
+    ],
+    [
+      '/v3/compare',
+      (d) =>
+        client.biometric.compare({
+          ...selfies,
+          comparisonImage: FAKE_IMAGE,
+          comparisonImageType: 'ID_PHOTO',
+          deviceDetails: d,
+        }),
+    ],
+    ['/v3/aml', (d) => client.aml.screen({ ...amlBase, deviceDetails: d })],
+    ['/v3/aml/sync', (d) => client.aml.screenSync({ ...amlSyncBase, deviceDetails: d })],
+    ['/v3/aml/monitoring', (d) => client.aml.monitor({ ...amlBase, deviceDetails: d })],
+    [
+      '/v3/phone',
+      (d) =>
+        client.phone.verify({
+          country: 'GH',
+          phoneNumber: '+233201234567',
+          userId: 'user_1',
+          userDetails,
+          consent,
+          deviceDetails: d,
+        }),
+    ],
+    [
+      '/v3/address',
+      (d) =>
+        client.address.verify({
+          address: '12 Test Road',
+          country: 'NG',
+          utilityNumber: '0123456789',
+          utilityProvider: 'IKEDC',
+          utilityType: 'PrePaid',
+          userId: 'user_1',
+          userDetails,
+          consent,
+          deviceDetails: d,
+        }),
+    ],
+  ];
+
+  for (const [path, call] of calls) {
+    requests.length = 0;
+    await call(deviceDetails);
+    const withIt = opRequest(requests);
+    assert.ok(withIt.url.endsWith(path), path);
+    assert.ok(
+      withIt.bodyText.includes(
+        `name="device_details"\r\nContent-Type: application/json\r\n\r\n${wire}\r\n`,
+      ),
+      path,
+    );
+    requests.length = 0;
+    await call(undefined);
+    assert.equal(countParts(opRequest(requests).bodyText, 'device_details'), 0, path);
+  }
+});
+
+test('basicKyc.verifySync: deviceSignals carries the recorded device_details', async () => {
+  const deviceDetails = {
+    ip: '102.89.1.10',
+    ip_information: { city: 'Lagos', country: 'NG', latitude: null },
+  };
+  const { fetch } = routerFetch(() =>
+    jsonResponse(200, { ...basicKycResultBody, device_signals: { device_details: deviceDetails } }),
+  );
+  const client = new SmileID({ partnerId: '1234', apiKey: 'k', fetch });
+
+  const result = await client.basicKyc.verifySync(basicKycBase);
+
+  assert.deepEqual(result.deviceSignals, { device_details: deviceDetails });
+});

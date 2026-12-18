@@ -42,6 +42,7 @@ import {
   type ResetIdNumberRateLimitParams,
   type ResetIdNumberRateLimitResponse,
   type ListSmileLinksParams,
+  type DeviceDetail,
   type MetadataItem,
   type OneTimeAmlParams,
   type OneTimeAmlResult,
@@ -96,7 +97,7 @@ function jsonPart(name: string, json: string): MultipartPart[] {
 
 function optionalJson(
   name: string,
-  value: PartnerParams | MetadataItem[] | undefined,
+  value: PartnerParams | MetadataItem[] | DeviceDetail[] | undefined,
 ): MultipartPart[] {
   if (value === undefined) return [];
   return [{ kind: 'json', name, json: JSON.stringify(value) }];
@@ -320,6 +321,7 @@ function enhancedKycParts(
     ...jsonPart('consent', consentJson(params.consent)),
     ...optionalJson('partner_params', params.partnerParams),
     ...optionalJson('metadata', params.metadata),
+    ...optionalJson('device_details', params.deviceDetails),
   ];
 }
 
@@ -374,6 +376,7 @@ function basicKycParts(
     ...jsonPart('consent', consentJson(params.consent)),
     ...optionalJson('partner_params', params.partnerParams),
     ...optionalJson('metadata', params.metadata),
+    ...optionalJson('device_details', params.deviceDetails),
   ];
 }
 
@@ -435,6 +438,7 @@ export async function documentVerification(
     ...jsonPart('consent', consentJson(params.consent)),
     ...optionalJson('partner_params', params.partnerParams),
     ...optionalJson('metadata', params.metadata),
+    ...optionalJson('device_details', params.deviceDetails),
   ];
   const result = await transport.execute({
     method: 'POST',
@@ -470,6 +474,7 @@ export async function enhancedDocumentVerification(
     ...jsonPart('consent', consentJson(params.consent)),
     ...optionalJson('partner_params', params.partnerParams),
     ...optionalJson('metadata', params.metadata),
+    ...optionalJson('device_details', params.deviceDetails),
   ];
   const result = await transport.execute({
     method: 'POST',
@@ -506,6 +511,7 @@ export async function residencyDocumentVerification(
     ...jsonPart('consent', consentJson(params.consent)),
     ...optionalJson('partner_params', params.partnerParams),
     ...optionalJson('metadata', params.metadata),
+    ...optionalJson('device_details', params.deviceDetails),
   ];
   const result = await transport.execute({
     method: 'POST',
@@ -539,6 +545,7 @@ export async function biometricKyc(
     ...jsonPart('consent', consentJson(params.consent)),
     ...optionalJson('partner_params', params.partnerParams),
     ...optionalJson('metadata', params.metadata),
+    ...optionalJson('device_details', params.deviceDetails),
   ];
   const result = await transport.execute({
     method: 'POST',
@@ -567,6 +574,7 @@ export async function registration(
     ...jsonPart('consent', consentJson(params.consent)),
     ...optionalJson('partner_params', params.partnerParams),
     ...optionalJson('metadata', params.metadata),
+    ...optionalJson('device_details', params.deviceDetails),
   ];
   const result = await transport.execute({
     method: 'POST',
@@ -596,6 +604,7 @@ export async function authentication(
     ...jsonPart('consent', consentJson(params.consent)),
     ...optionalJson('partner_params', params.partnerParams),
     ...optionalJson('metadata', params.metadata),
+    ...optionalJson('device_details', params.deviceDetails),
   ];
   const result = await transport.execute({
     method: 'POST',
@@ -627,6 +636,7 @@ export async function compare(
     ...jsonPart('consent', consentJson(params.consent)),
     ...optionalJson('partner_params', params.partnerParams),
     ...optionalJson('metadata', params.metadata),
+    ...optionalJson('device_details', params.deviceDetails),
   ];
   const result = await transport.execute({
     method: 'POST',
@@ -661,6 +671,7 @@ function amlParts(
     ...jsonPart('consent', consentJson(params.consent)),
     ...optionalJson('partner_params', params.partnerParams),
     ...optionalJson('metadata', params.metadata),
+    ...optionalJson('device_details', params.deviceDetails),
   ];
 }
 
@@ -926,6 +937,7 @@ export async function phoneVerification(
     ...jsonPart('consent', consentJson(params.consent)),
     ...optionalJson('partner_params', params.partnerParams),
     ...optionalJson('metadata', params.metadata),
+    ...optionalJson('device_details', params.deviceDetails),
   ];
   const result = await transport.execute({
     method: 'POST',
@@ -958,6 +970,7 @@ export async function addressVerification(
     ...jsonPart('consent', consentJson(params.consent)),
     ...optionalJson('partner_params', params.partnerParams),
     ...optionalJson('metadata', params.metadata),
+    ...optionalJson('device_details', params.deviceDetails),
   ];
   const result = await transport.execute({
     method: 'POST',

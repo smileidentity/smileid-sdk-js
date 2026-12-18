@@ -29,6 +29,7 @@ export type {
   Consent as ConsentType,
   UserDetails,
   PartnerParams,
+  DeviceDetail,
   MetadataItem,
   OneTimeAmlParams,
   OneTimeAmlSyncParams,
