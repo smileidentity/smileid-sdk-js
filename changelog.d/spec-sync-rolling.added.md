@@ -1,2 +1,0 @@
-- `deviceDetails` option on every entry operation (Enhanced KYC, Basic KYC, document verification, SmartSelfie, Biometric KYC, AML, phone and address verification). Send `[{ name: 'ip', value: '<end user IP>' }]` when you call the API from your own server. The IP is recorded with the job and returned in `deviceSignals.device_details`. Send either `deviceDetails` or `metadata`, not both.
-- `DeviceDetail` type.
