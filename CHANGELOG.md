@@ -7,10 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [13.7.0] - 2026-12-18
+
 ### Added
 
 - `JobStatus.createdAt`, from the `created_at` field that `GET /v3/status/{job_id}` always returns: when the API generated the status response. It is null when the response lacks it.
 - `services.idStatus` takes an optional `sandboxStatus`, for sandbox only. It fakes the provider's state: `online` (the default), `interruption`, `offline` or `no_data` (a 400 no-data error). Production ignores it but still rejects a value not on that list.
+- `deviceDetails` option on every entry operation (Enhanced KYC, Basic KYC, document verification, SmartSelfie, Biometric KYC, AML, phone and address verification). Send `[{ name: 'ip', value: '<end user IP>' }]` when you call the API from your own server. The IP is recorded with the job and returned in `deviceSignals.device_details`. Send either `deviceDetails` or `metadata`, not both.
+- `DeviceDetail` type.
 
 ### Changed
 
@@ -118,7 +122,8 @@ First public release.
   401.
 - Retry policy for idempotent operations, honouring `Retry-After`.
 
-[unreleased]: https://github.com/smileidentity/smileid-sdk-js/compare/v13.6.0...HEAD
+[unreleased]: https://github.com/smileidentity/smileid-sdk-js/compare/v13.7.0...HEAD
+[13.7.0]: https://github.com/smileidentity/smileid-sdk-js/compare/v13.6.0...v13.7.0
 [13.6.0]: https://github.com/smileidentity/smileid-sdk-js/compare/v13.5.0...v13.6.0
 [13.5.0]: https://github.com/smileidentity/smileid-sdk-js/compare/v13.4.0...v13.5.0
 [13.4.0]: https://github.com/smileidentity/smileid-sdk-js/compare/v13.3.0...v13.4.0
